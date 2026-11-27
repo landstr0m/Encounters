@@ -29,7 +29,7 @@
 - `players.json` is written by the Kanka GitHub Action (secret `KANKA_API_KEY`). Kanka may not stay the main source, so treat the party library as source-independent.
 
 ## Where things are
-- Data tab: `DSEC` (sections), `S.dsec` (current), `dataHTML()` → `dataEncHTML()` / `dataSessHTML()` / `dataSrcHTML()` / `dataBakHTML()`, each built from `dcard(title, hint, body)`. Jump there with `openData('sess')`, never by setting `S.tab` by hand. Tests set `S.dsec` before looking for a control.
+- Drawer menus (27 Nov): `ui.dmode` = `add` (Add, Encounters `S.tab='enc'` → `encTabHTML()`, Stat block, Edit, Spells), `data` (toolbar 🗂; `DSEC` Session / Sources / Backup as tabs, `S.dsec`, `dataHTML()` → `dataSessHTML()` / `dataSrcHTML()` / `dataBakHTML()`) or `def`. No Close button: the open tab or the toolbar button closes. Cards from `dcard()` / `dfold()`. Jump with `openData('sess' | 'src' | 'bak' | 'enc')`, never by setting `S.tab` by hand. Tests set `S.dsec` before looking for a control.
 - Rules edition: `S.pcEd` (default, Data → Sources), `l.ed` (one character), `pcEd(l)`; `spRef(name, ed)` returns the SRD 5.1 spell from `REF.by14` (`reference-2014.json`, built by `tools/build_reference.py …/srd-2014`) or the 2024 one; `spellData()` reads either wording (`capConds`, cantrip / ray patterns); `pcSlots()` has the 2014 half-caster rule. Monster `aka` (2014 names) and `hab` come from `tools/appendix_b.py`.
 - State: `S` (saved, exported) and `ui` (screen only). `fixIds()` repairs loaded state (containers, broken rows, ids). `save()` persists; `renderBoard()` / `renderDrawer()` redraw.
 - Buttons: `data-act="..."` handled by one click listener per area (search `act==='name'`).

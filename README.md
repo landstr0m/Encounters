@@ -24,7 +24,7 @@ After an update, open the app once while online, then close and reopen it to get
 1. **＋ Add → Monsters**: search, filter by type and CR, set a quantity and press **Add**. Choose *Roll each* or *One per group* initiative and *Roll HD* or *Average* hit points first.
 2. Watch **This encounter** at the top of the drawer (XP and difficulty, monsters × count; − removes one) and the **Encounter XP** bar above the table.
 3. Optional: **Effects** for lair actions, hazards or timers at a fixed initiative, with optional damage, save and status (see *Effects*).
-4. Optional: save it as a **prepared encounter** (Data tab) to load in a later session.
+4. Optional: save it as a **prepared encounter** (Add → Encounters) to load in a later session.
 
 **3. Run combat**
 1. Type each player's initiative roll into their row, then press **Start combat**. **Next turn ▸** moves on; **↶ Undo** reverses the last change.
@@ -128,7 +128,7 @@ After an update, open the app once while online, then close and reopen it to get
 **Spells & Conditions tab**
 - 339 SRD 5.2 spells and the full text of the 15 conditions. Search and filter by level and class; works offline. Your files can add spells and other names for spells.
 
-**Prepared encounters and notes (Data → Encounters)**
+**Prepared encounters and notes (Add → Encounters)**
 - Save the current monsters and effects with a note; later **Load** (replaces monsters, keeps players) or **Add** (reinforcements). The note shows as a banner above the table. In lair is saved too.
 - **Preparing several encounters:** **Save and clear monsters** saves and empties the board in one tap; **Clear monsters (keep players)** empties it without saving. The party stays, so the difficulty budget is right for the next one. Undo brings cleared monsters back.
 - **Changing a saved encounter:** Load it, edit the board, then **Save changes** (shown as "On the board: …"). The toolbar 🗑 **Clear** still removes everything, players included.
@@ -139,11 +139,11 @@ After an update, open the app once while online, then close and reopen it to get
 - The initiative strip is hidden until combat starts.
 
 ## Finding your way around (27 Nov)
-- **Toolbar:** Next turn, End combat, Undo (up to 10 steps back; the small number shows how many are left. Player-link changes don't use up steps, but stepping back past one restores the board as it was, so that change is undone too and the message names it) · **+ Add**, **🛡 Defences**, **📡** (remote session), Table view, **Clear all**. + Add, 🛡 and 📡 open their drawer; tap the same button again to close it.
-- **Drawer tabs:** Add, Stat block, Edit, Spells & Conditions, Data. Tapping the tab that is already open closes the drawer (Stat block first switches to a newly selected creature).
-- **Data → Encounters:** three folding sections, the one used at the table first: **Load encounters** (Clear monsters keeping players, Reroll monster initiative now or on load, saved encounters with Load / Add), **Save encounter** (opens by itself when a loaded encounter is on the board), **Encounter generator**. Tap a title to open or fold it.
+- **Toolbar:** Next turn, End combat, Undo (up to 10 steps back; the small number shows how many are left. Player-link changes don't use up steps, but stepping back past one restores the board as it was, so that change is undone too and the message names it) · **+ Add**, **🗂 Data**, **🛡 Defences**, **📡** (remote session: opens Data → Session at the top), Table view, **Clear all**. + Add, 🗂, 🛡 and 📡 open their drawer; tap the same button again to close it.
+- **Drawer tabs:** + Add opens Add, Encounters, Stat block, Edit, Spells & Conditions; 🗂 Data opens Session (first), Sources, Backup. There is no Close button: tapping the tab that is already open closes the drawer (Stat block first switches to a newly selected creature). On a phone the drawer covers the toolbar, so close it before switching menus.
+- **Add → Encounters:** three folding sections, the one used at the table first: **Load encounters** (Clear monsters keeping players, Reroll monster initiative now or on load, saved encounters with Load / Add), **Save encounter** (opens by itself when a loaded encounter is on the board), **Encounter generator**. Tap a title to open or fold it.
 - **Data → Session:** Player permissions, Rest and Table view and links open; Treasure (opens after End combat), Saving throw record and Combat log folded.
-- **During combat** everything happens on the board: the strip, the turn card and the pad (select creatures). The Data tab is for before and after.
+- **During combat** everything happens on the board: the strip, the turn card and the pad (select creatures). The Data menu and Add → Encounters are for before and after.
 
 ## Writing added actions and spells (✎ Edit)
 
@@ -182,14 +182,14 @@ Most morale lines end a fight early (flee, yield, bargain). "Fights to the end" 
 **No repeats:** every list is drawn without replacement and remembered on the device, so nothing repeats until the whole list has been used. 4 encounters of 8 monsters of one kind use 32 lines and see no repeat (the mindless lists start again after 20).
 
 ## Encounter generator and monster names
-- **Data → Encounters → Encounter generator** rolls a random group of monsters for the party currently in the tracker. Pick the **difficulty** (Low / Moderate / High, the 2024 XP budgets), an **environment**, a **creature type** and a **group shape** (leader and followers, many weak, few strong, or any mix), then **Generate**. **Roll again** until you like it, ⓘ opens a stat block, **Add to encounter** puts them in the tracker (Undo removes them all).
+- **Add → Encounters → Encounter generator** rolls a random group of monsters for the party currently in the tracker. Pick the **difficulty** (Low / Moderate / High, the 2024 XP budgets), an **environment**, a **creature type** and a **group shape** (leader and followers, many weak, few strong, or any mix), then **Generate**. **Roll again** until you like it, ⓘ opens a stat block, **Add to encounter** puts them in the tracker (Undo removes them all).
 - The total lands between the tier below and the tier you picked; no monster is above the party's average level in CR (one higher on High), and the group is at most twice the party size.
 - Characters need a level (from Kanka / D&D Beyond or ✎ Edit); any without one count as the party average.
 - **Environment** uses a monster's habitat list (`hab`) when its stat block has one: Arctic, Coast, Desert, Forest, Grassland, Hills, Mountains, Swamp, Underdark, Underwater, Town; `any` fits everywhere on land and an empty list means no natural habitat (**Other planes**). The built-in SRD stat blocks have no list, so they go by creature type and name, as do the sites *Graveyard* and *Dungeon*.
 - **Theme pack** (Goblin warband, Undead rising, Cult ritual, Bandit ambush…) picks from one family of monsters and replaces the environment.
 - **🔓 Keep** on a rolled monster locks it: **Roll again** keeps it and rolls the rest of the budget around it.
 - **Twist:** each roll comes with a prompt (terrain, hazard, objective, timing or social); ↻ gives another. On **Add to encounter** it becomes a hidden effect at initiative 20, so it reminds you each round and players never see it.
-- **Save to library** stores the roll under Data → Encounters → Prepared encounters without touching the tracker.
+- **Save to library** stores the roll under Add → Encounters → Prepared encounters without touching the tracker.
 - **Rescale:** if a player joins or leaves before combat starts, the generator offers to add or drop monsters so the same difficulty still fits.
 - **More options:** skip monsters used in the last 30 days; give each new monster a **morale, tactic and quirk line** ("Morale: Surrenders when Bloodied and offers information to live · Tactic: Targets whoever heals the others · Quirk: Offers a silver locket (about 15 gp) if spared") shown on its turn card for you only. The same switch is in **Add → Monsters**. See or change it in ✎ Edit (*Morale and quirk*); **New random line** rolls another, blank removes it.
 - **Name groups with adjectives** (same place): when you add several of one monster they become "Mean Ogre", "Smelly Ogre", "Tall Ogre" instead of "Ogre 1, 2, 3". Works for monsters added by hand too: the same switch is in **Add → Monsters**, next to **Name as**, where you can give the next group its own name (Scouts added as "Lizardfolk" become "Bold Lizardfolk", "Scarred Lizardfolk"). The name is used for one group, then the box clears. Rename any of them with ✎ as usual.
@@ -215,7 +215,7 @@ Most morale lines end a fight early (flee, yield, bargain). "Fights to the end" 
 ## Remote session (table and player links)
 
 **Data → Session → Start session** gives you links to send to other devices (Copy, or *Copy all links* for one Discord message):
-- 📡 in the toolbar (shown while a session runs; green border = live) jumps straight to these settings.
+- 📡 in the toolbar (shown while a session runs; green border = live) opens Data → Session at the top, with Player permissions first.
 - **Table (view only):** the initiative strip, who is up and who is next, the table line (saves to roll, damage to write down) and a **Recent** list of the last turns and actions (damage on a player's turn is credited to that player). Player links show the same list under the player card. Put it on a second iPad, a TV or players' phones.
 - **One link per player:** the same view plus that player's own card. Under **Player permissions** (Data → Session, top card; can be set before the session starts), tick HP, AC, Initiative or Conditions to let players set those for their own character; untick to close it again. With **HP** ticked, players get two wheels like your pad (the amount, and Heal / Temp HP) and one Apply button; tap the number in the middle to type one. Players never damage themselves or set their HP: damage stays with you. Temp HP sets the number (temp HP don't stack; 0 clears them). The AC and initiative boxes show the current values; **Reset AC** puts AC back to the character sheet (D&D Beyond, or the AC typed into the library) after a mistake. **Rests** (Data → Session → Rest): a long rest restores all HP and spell slots and clears temp HP and death saves; a short rest restores pact slots. During a rest players can heal (Hit Dice) and spend or regain spell slots on their links whatever the toggles say; **End rest** (or starting combat) puts the toggles back. While they are down they also record their own **death saves** (Success, Fail, Nat 20, Nat 1). With **Conditions** ticked, players can switch only what a character takes or drops by choice: Prone, half / three-quarters / total cover, Rage, Invisible, Dodging, Readied and **Holding a spell** (a readied spell: it starts Concentration). They can **end** concentration but never start it, because concentration is linked to other effects; Rage or Holding a spell while concentrating ends the old concentration and its effects, after an "Are you sure?". Every status on their character is listed, and tapping one shows its rule. With **Reactions and spell slots** ticked, players can mark their reaction used (it comes back at the start of their turn, or from you) and spend their spell slots, but never get either back from the link. Every player card shows **Your turn!** or **You're up next**. **Saving throw requests:** while a monster's attack or save action runs, the pad shows **📱 Ask for Dex save** (the save that action names) next to its other buttons. For any other save, select players and use **More → 📱 Ask for a save ▸** (Str to Cha), or **📱 Ask selected players for a … save** in 🛡 Defences (pick the save after **Save:**; tap **DC:** to add a DC on a sideways wheel, 10 by default: swipe, use the mouse wheel or tap a number; higher values come in from the right; tap DC: again to drop it). A DC there works like a stat-block save: totals are marked passed / failed, and players see it when Show save DCs is on. The table view and every player link show the request and every answer ("Miria 14 ✓ passed"), so all rolls are in the open. Every answer is also kept in Data → Session → **Saving throw record**: a bar per save for each player (height = total, green passed, red failed), with the count, average total and pass rate; each player sees their own record on their card. Their phones show "Targeted! Make a Dexterity saving throw" with their bonus (and "you fail it automatically" when Paralyzed, Stunned, Unconscious or Petrified for Str / Dex) until the next turn. They type their total and tap **Send**; it shows next to their name on your pad and in Defences ("📱 Dex save: Hero 14 ✓"). When the request comes from a save action, a typed total is compared with its DC and sets Saved / Failed on your pad. With **Show save DCs** ticked (Data → Session), players also see "to beat DC 12". Players always answer with their total, or **Fail on purpose** ("Fail (automatic)" when a condition makes them fail); there is no bare "passed". Your device checks every request, so a player link cannot do more than this. Each change shows as a 📱 note on your screen and in the combat log, and does not replace your Undo.
 - Links stay the same between sessions (players can bookmark theirs) until you press **New links**.
@@ -345,9 +345,8 @@ Set the default under **Data → Sources → Rules edition**; one character can 
 
 **2014 monster names:** a stat block can list older names (`aka`); searching Add → Monsters for one of them finds it, marked "2014: …".
 
-## Data tab
-Four sections, one on screen at a time (the app remembers the last one):
-- **Encounters:** the encounter generator, and prepared encounters (save, Load, Add).
+## Data menu
+🗂 Data in the toolbar; three tabs, Session first:
 - **Session:** the last combat summary, treasure and the Discord post, the table window and remote session links, and the combat log.
 - **Sources:** *Update from* Kanka and D&D Beyond, your monster files, and what is loaded now (monster and spell counts).
 - **Backup:** *Export everything* writes one file with the tracker, saved encounters, characters, effect templates, combat logs, settings and (ticked by default) your monster files. *Import* restores all of it on any device.

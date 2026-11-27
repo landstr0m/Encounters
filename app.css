@@ -285,9 +285,6 @@ input {
 .dh .tab .sh {
   display: none;
 }
-.dh .cls .ic {
-  display: none;
-}
 .dtop .sub {
   margin-bottom: 6px;
 }
@@ -446,19 +443,10 @@ button.danger.armed {
     padding-inline: 2px;
     font-size: 0.85rem;
   }
-  .dh .cls {
-    flex: 0 0 44px;
-  }
   .dh .tab .lg {
     display: none;
   }
   .dh .tab .sh {
-    display: inline;
-  }
-  .dtop .dh .cls .tx {
-    display: none;
-  }
-  .dtop .dh .cls .ic {
     display: inline;
   }
   .bar .primary {
@@ -3003,6 +2991,10 @@ button {
   .round {
     font-size: 1.35rem;
     padding-right: 0;
+  }
+  /* "Tap again to clear all" needs the room of the Data button for that moment (27 Nov) */
+  .bar:has([data-act="clear"].armed) [data-act="opendata"] {
+    display: none;
   }
 }
 /* Tablet with the drawer open: the pad sits beside it, so Apply stays tappable */

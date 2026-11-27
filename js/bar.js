@@ -27,6 +27,9 @@ function renderBar() {
     '<span class="spacer"></span>' +
     '<button class="dmonly" data-act="openadd" aria-label="Add"><span class="ic">＋</span><span class="tx"> Add</span></button>' +
     '<button class="dmonly' +
+    (ui.drawer && ui.dmode === "data" ? " on" : "") +
+    '" data-act="opendata" title="Data: session, sources and backup" aria-label="Data"><span class="ic">🗂</span><span class="tx"> Data</span></button>' +
+    '<button class="dmonly' +
     (ui.drawer && ui.dmode === "def" ? " on" : "") +
     '" data-act="saves" title="Defences: AC, saving throws, resistances and immunities of every creature" aria-label="Defences"><span class="ic">🛡</span><span class="tx"> Defences</span></button>' +
     (S.sess && S.sess.on

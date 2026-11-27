@@ -39,8 +39,15 @@ $("#bar").addEventListener("click", function (e) {
     else {
       ui.drawer = true;
       ui.dmode = "add";
-      if (S.tab === "def") S.tab = "add";
+      if (S.tab === "def" || S.tab === "data") S.tab = "add";
     }
+  } else if (a === "opendata") {
+    if (ui.drawer && ui.dmode === "data")
+      ui.drawer = false; // Data again closes it
+    else openData("sess");
+    save();
+    renderAll();
+    return;
   } else if (a === "saves") {
     if (ui.drawer && ui.dmode === "def") ui.drawer = false;
     else {
@@ -61,8 +68,8 @@ $("#bar").addEventListener("click", function (e) {
     ui.dopen.links = true;
     ui.dopen.perm = true;
     openData("sess");
-    var sb0 = document.querySelector('#drawer [data-act="sesson"]');
-    if (sb0) sb0.scrollIntoView();
+    $("#drawer").scrollTop = 0; // Session from the top: Player permissions first (27 Nov; was a jump to the links)
+    renderBar();
     return;
   } else if (a === "present") {
     ui.present = !ui.present;
@@ -1310,9 +1317,7 @@ dr.addEventListener("click", function (e) {
     window.open(location.pathname + "?view=table", "_blank");
     return;
   }
-  if (act === "close") {
-    ui.drawer = false;
-  } else if (act === "drow") {
+  if (act === "drow") {
     var dc = findC(b.dataset.id);
     if (dc) {
       if (ui.sel[dc.id]) delete ui.sel[dc.id];
@@ -1367,6 +1372,13 @@ dr.addEventListener("click", function (e) {
       ? "New initiative for " + nr + " monster" + (nr > 1 ? "s" : "") + " (groups share one roll)."
       : "No monsters on the board.";
   } else if (act === "dsec") {
+    if (S.tab === "data" && dataSec() === b.dataset.s) {
+      ui.drawer = false; // tapping the open tab closes the drawer
+      save();
+      renderAll();
+      return;
+    }
+    S.tab = "data";
     S.dsec = b.dataset.s;
     ui.msg = ui.emsg = "";
   } else if (act === "set") {

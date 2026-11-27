@@ -848,21 +848,31 @@ function renderDrawer() {
   if (!ui.drawer) return;
   // Two menus share the drawer: the Add menu (+ Add) and the Defences menu (🛡, ui.dmode='def'). Each keeps its own tab bar,
   // so Stat block / Edit opened from Defences come back to Defences.
+  // A third, the Data menu (toolbar Data, ui.dmode='data', 27 Nov): Session, Sources, Backup as its tabs (S.tab='data', S.dsec).
+  // Encounters moved from Data to the Add menu (S.tab='enc'). No Close button: tapping the open tab or the toolbar button closes.
+  if (S.tab === "data" && S.dsec === "enc") {
+    S.tab = "enc"; // a saved jump to the old Data → Encounters
+    ui.dmode = "add";
+  }
+  if (S.tab === "data") ui.dmode = "data";
+  else if (ui.dmode === "data") ui.dmode = "add";
   if (ui.dmode === "def" && ["def", "stat", "edit", "ref"].indexOf(S.tab) < 0) ui.dmode = "add"; // a tab the Defences menu doesn't have: back to the Add menu
   var tb = function (t, lab) {
       return '<button class="tab' + (S.tab === t ? " on" : "") + '" data-act="tab" data-t="' + t + '">' + lab + "</button>";
     },
     hasEd = S.edit != null && findC(S.edit);
-  var cls = '<button data-act="close" class="cls" aria-label="Close panel"><span class="tx">Close</span><span class="ic">✕</span></button>';
   var bar =
-    ui.dmode === "def"
-      ? tb("def", "Defences") + tb("stat", "Stat block") + (hasEd ? tb("edit", "Edit") : "") + tb("ref", "Spells") + cls
-      : tb("add", "Add") +
-        tb("stat", "Stat block") +
-        (hasEd ? tb("edit", "Edit") : "") +
-        tb("ref", '<span class="lg">Spells &amp; Conditions</span><span class="sh">Spells</span>') +
-        tb("data", "Data") +
-        cls;
+    ui.dmode === "data"
+      ? DSEC.map(function (d) {
+          return '<button class="tab' + (dataSec() === d[0] ? " on" : "") + '" data-act="dsec" data-s="' + d[0] + '">' + d[1] + "</button>";
+        }).join("")
+      : ui.dmode === "def"
+        ? tb("def", "Defences") + tb("stat", "Stat block") + (hasEd ? tb("edit", "Edit") : "") + tb("ref", "Spells")
+        : tb("add", "Add") +
+          tb("enc", "Encounters") +
+          tb("stat", "Stat block") +
+          (hasEd ? tb("edit", "Edit") : "") +
+          tb("ref", '<span class="lg">Spells &amp; Conditions</span><span class="sh">Spells</span>');
   dr.innerHTML =
     '<div class="dtop"><div class="dh' +
     (ui.dmode !== "def" && hasEd ? " many" : "") +
@@ -879,9 +889,11 @@ function renderDrawer() {
           ? refHTML()
           : S.tab === "data"
             ? dataHTML()
-            : S.tab === "edit"
-              ? editHTML()
-              : statHTML());
+            : S.tab === "enc"
+              ? encTabHTML()
+              : S.tab === "edit"
+                ? editHTML()
+                : statHTML());
   var hw = $("#ddcwheel");
   if (hw) {
     ui.ddcIgnore = Date.now() + 250;

@@ -72,7 +72,7 @@ function save() {
     var gd = genDrift();
     if (gd && ui.genWarn !== gd.U.pn) {
       ui.genWarn = gd.U.pn;
-      toast("The party changed: <b>Data \u2192 Encounters \u2192 Rescale</b> adjusts the generated encounter.");
+      toast("The party changed: <b>Add \u2192 Encounters \u2192 Rescale</b> adjusts the generated encounter.");
     }
   }
   try {

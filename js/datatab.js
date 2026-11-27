@@ -1131,7 +1131,6 @@ function encLoadHTML() {
 //   Sources    = where characters, monsters and spells come from · Backup = one file with everything
 // openData(sec) is the one way other parts of the app jump here.
 var DSEC = [
-  ["enc", "Encounters"],
   ["sess", "Session"],
   ["src", "Sources"],
   ["bak", "Backup"],
@@ -1141,14 +1140,25 @@ function dataSec() {
     return d[0] === S.dsec;
   })
     ? S.dsec
-    : "enc";
+    : "sess";
 }
+// "enc" opens Add → Encounters (it left the Data menu on 27 Nov); the others open the Data menu
 function openData(sec) {
   ui.drawer = true;
-  ui.dmode = "add";
-  S.tab = "data";
-  S.dsec = sec;
+  if (sec === "enc") {
+    ui.dmode = "add";
+    S.tab = "enc";
+  } else {
+    ui.dmode = "data";
+    S.tab = "data";
+    S.dsec = sec;
+  }
   renderDrawer();
+}
+// Add → Encounters: load, save and generate encounters (was Data → Encounters)
+function encTabHTML() {
+  if (!REF) refLoad();
+  return '<div class="data">' + dataEncHTML() + '<div class="msg">' + esc(ui.msg || "") + "</div></div>";
 }
 // A Data card that folds: tap the title to open or close it (open state in ui.dopen, defaults in DOPEN; 27 Nov).
 var DOPEN = { load: true, save: false, gen: false, perm: true, rest: true, last: true, loot: false, links: true, svrec: false, log: false };
@@ -1376,22 +1386,8 @@ function dataHTML() {
   if (!REF) refLoad();
   var sec = dataSec();
   return (
-    '<div class="data"><div class="sub dsub" role="tablist" aria-label="Data sections">' +
-    DSEC.map(function (d) {
-      return (
-        '<button role="tab" aria-selected="' +
-        (sec === d[0]) +
-        '" data-act="dsec" data-s="' +
-        d[0] +
-        '" class="' +
-        (sec === d[0] ? "on" : "") +
-        '">' +
-        d[1] +
-        "</button>"
-      );
-    }).join("") +
-    "</div>" +
-    (sec === "enc" ? dataEncHTML() : sec === "sess" ? dataSessHTML() : sec === "src" ? dataSrcHTML() : dataBakHTML()) +
+    '<div class="data">' +
+    (sec === "sess" ? dataSessHTML() : sec === "src" ? dataSrcHTML() : dataBakHTML()) +
     '<div class="msg">' +
     esc(ui.msg || "") +
     "</div></div>"

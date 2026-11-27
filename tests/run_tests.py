@@ -409,7 +409,7 @@ def effects_hidden_from_players(b):
     a.pg.uncheck("#fxvis")
     a.click('[data-act="addfx"]')
     eq(a.j("S.list.map(function(c){return [c.kind,c.init,c.vis]})"), [["fx", 20, False]], "hidden effect added")
-    a.click('[data-act="close"]')
+    a.click('#drawer .dh .tab.on')  # tapping the open tab closes the drawer
     a.click('[data-act="present"]')
     check("Secret lair" not in a.pg.inner_text("body"), "hidden effect not shown in table view")
 
@@ -506,7 +506,7 @@ def corrupt_storage_recovers(b):
     a.e("ui.drawer=true;renderAll()")
     eq(a.errors, [], "no errors with wrong-shaped storage:")
     eq(a.j("[S.list.length,S.list[0].id,S.list[0].name,S.list[0].max,S.enc,S.lib,S.next]"), [1, 3, "7", 9, [], [], 4], "state repaired")
-    check(a.pg.is_visible('[data-act="dfold"][data-k="load"]'), "an unknown Data section falls back to Encounters")
+    check(a.pg.is_visible('[data-act="dfold"][data-k="perm"]'), "an unknown Data section falls back to Session")
 
 
 @test
@@ -644,7 +644,7 @@ def simpler_screens(b):
     a = App(b)
     a.click('[data-act="start"][data-s="party"]')
     check(a.pg.query_selector('[data-act="addparty"]'), "empty screen: Add your party opens the party tab")
-    a.click('[data-act="close"]')
+    a.click('#drawer .dh .tab.on')
     m = a.mon("mm-goblin-warrior")[0]
     a.e(f"findC({m}).conds.push('Prone');renderBoard()")
     check("Prone." not in a.pg.inner_text("#tbl"), "rule text hidden on unselected rows")
@@ -1490,7 +1490,7 @@ def effect_templates_and_full_backup(b):
     # one backup file restores templates, encounters and monster files
     a.e("CUSTOM=[{name:'hb.json',monsters:[{id:'hb-x',name:'Test Blob',ac:9,hp:5,abil:[1,1,1,1,1,1]}]}];saveCustom();S.enc=[{id:'e1',name:'Ambush',list:[]}];save()")
     a.e("S.tab='data';S.dsec='bak';renderDrawer()")
-    check("Backup" in a.pg.inner_text('.data') and "Sources" in a.pg.inner_text('.data'), "grouped data tab")
+    check("Backup" in a.pg.inner_text('#drawer') and "Sources" in a.pg.inner_text('#drawer .dh'), "grouped Data menu")
     with a.pg.expect_download() as dl:
         a.click('[data-act="export"]')
     path = os.path.join(tempfile.mkdtemp(), "all.json"); dl.value.save_as(path)
@@ -1582,7 +1582,7 @@ def visibility_core_controls(b):
         for w, h, dev in [(390, 844, "phone"), (1024, 768, "iPad"), (1366, 768, "laptop")]:
             a.pg.set_viewport_size({"width": w, "height": h})
             a.e("ui.drawer=false;ui.sel={};ui.act=null;renderAll();scrollTo(0,0)")
-            for sel in ['[data-act="next"]', '[data-act="undo"]', '[data-act="openadd"]', '#turn']:
+            for sel in ['[data-act="next"]', '[data-act="undo"]', '[data-act="openadd"]', '[data-act="opendata"]', '#turn']:
                 r = a.pg.evaluate(VIS_JS, sel); check(r[0] == "ok", f"{th} {dev}: {sel} {r}")
             # a target selected: the pad's Apply and the selected row stay reachable
             a.e(f"ui.sel={{}};ui.sel[{g[0]}]=true;renderAll()")
@@ -1590,14 +1590,18 @@ def visibility_core_controls(b):
             r = a.pg.evaluate(VIS_JS, '#pad [data-act="desel"]'); check(r[0] == "ok", f"{th} {dev}: Deselect {r}")
             # drawer open: its tabs and close button visible; on iPad/laptop the board's Next stays usable beside it
             a.e("ui.sel={};ui.drawer=true;S.tab='add';S.sub='monsters';renderAll()")
-            for sel in ['#drawer [data-act="close"]', '#drawer [data-t="data"]', '#drawer #search']:
+            for sel in ['#drawer [data-t="add"]', '#drawer [data-t="enc"]', '#drawer [data-t="ref"]', '#drawer #search']:
                 r = a.pg.evaluate(VIS_JS, sel); check(r[0] == "ok", f"{th} {dev}: {sel} {r}")
             if dev != "phone":
                 r = a.pg.evaluate(VIS_JS, '[data-act="next"]'); check(r[0] == "ok", f"{th} {dev}: Next with drawer open {r}")
-            # Defences drawer (an extra tab): every tab and Close still fit
+            # Defences drawer: every tab still fits
             a.e("S.tab='def';ui.dmode='def';renderAll()")
-            for sel in ['#drawer [data-act="close"]', '#drawer [data-t="def"]', '#drawer [data-t="stat"]', '#drawer [data-act="dsv"]']:
+            for sel in ['#drawer [data-t="def"]', '#drawer [data-t="stat"]', '#drawer [data-t="ref"]', '#drawer [data-act="dsv"]']:
                 r = a.pg.evaluate(VIS_JS, sel); check(r[0] == "ok", f"{th} {dev}: Defences {sel} {r}")
+            # Data drawer: its three tabs
+            a.e("openData('sess');renderAll()")
+            for sel in ['#drawer [data-s="sess"]', '#drawer [data-s="src"]', '#drawer [data-s="bak"]']:
+                r = a.pg.evaluate(VIS_JS, sel); check(r[0] == "ok", f"{th} {dev}: Data {sel} {r}")
     a.e("ui.drawer=false;renderAll()")
     check(not a.errors, a.errors)
 
@@ -1652,20 +1656,20 @@ def defences_menu(b):
     g = a.mon("mm-ghoul", 2); p = a.pc("Aer")
     a.click('#bar [data-act="saves"]')
     tabs = a.j("[].map.call(document.querySelectorAll('#drawer .dh button'),function(x){return x.dataset.t||x.dataset.act})")
-    eq(tabs, ["def", "stat", "ref", "close"], "Defences menu: Defences, Stat block, (Edit), Spells, Close")
+    eq(tabs, ["def", "stat", "ref"], "Defences menu: Defences, Stat block, (Edit), Spells")
     a.click(f'#drawer [data-act="drow"][data-id="{g[1]}"]'); a.click(f'#drawer [data-act="drow"][data-id="{p}"]')
     eq(a.e(f"[!!ui.sel[{g[1]}],!!ui.sel[{p}],S.edit].join()"), f"true,true,{p}", "rows select; last one is the Edit target")
     tabs = a.j("[].map.call(document.querySelectorAll('#drawer .dh button'),function(x){return x.dataset.t||x.dataset.act})")
-    eq(tabs, ["def", "stat", "edit", "ref", "close"], "Edit tab appears after selecting")
+    eq(tabs, ["def", "stat", "edit", "ref"], "Edit tab appears after selecting")
     a.click('#drawer [data-t="stat"]'); eq(a.e("S.statC"), p, "Stat block shows the last selected")
     check(a.pg.query_selector('#drawer [data-t="def"]'), "Defences tab still there to go back")
     a.e("openSpell('Fireball');renderDrawer()"); check(a.e("S.tab==='ref' && ui.dmode==='def'"), "a spell link stays in the Defences menu")
     a.click('#drawer [data-t="def"]'); check(a.pg.query_selector('#drawer .defs'), "back to Defences")
-    a.click('#drawer [data-act="close"]')
+    a.click('#drawer .dh .tab.on')
     check(a.e("!ui.drawer") and a.pg.is_visible('#pad .papply'), "closing keeps the selection and shows the pad")
     a.click('#bar [data-act="openadd"]')
     tabs = a.j("[].map.call(document.querySelectorAll('#drawer .dh button'),function(x){return x.dataset.t||x.dataset.act})")
-    check("def" not in tabs and "add" in tabs and "data" in tabs, f"Add menu unchanged: {tabs}")
+    check("def" not in tabs and "add" in tabs and "enc" in tabs, f"Add menu unchanged: {tabs}")
     check(not a.errors, a.errors)
 
 
@@ -1972,6 +1976,7 @@ def playtest1_attribution_deathsaves_sizing(b):
     check(a.e("document.querySelector('#turn .a .tg').getBoundingClientRect().height") >= 44, "Use buttons are 44 px")
     a.e("sessStart();renderBar()"); a.click('[data-act="sessopen"]')
     check(a.pg.query_selector('#drawer [data-act="sesstog"]'), "toolbar session button opens the player toggles")
+    eq(a.e("document.getElementById('drawer').scrollTop"), 0, "📡 opens Session at the top (Player permissions first)")
     check(not a.errors, a.errors)
 
 
@@ -2021,7 +2026,7 @@ def drawer_checkboxes_respond_to_taps(b):
             was = a.pg.is_checked(sel); a.click(sel)
             eq(a.pg.is_checked(sel), not was, f"{k}: the box changes when tapped")
             eq(a.e(read), not was, f"{k}: the setting follows the box")
-    a.e("S.dsec='sess';renderDrawer()")
+    a.e("openData('sess')")
     sel = '#drawer input[data-act="lootconv"]'
     was = a.pg.is_checked(sel); a.click(sel)
     eq(a.pg.is_checked(sel), not was, "treasure gems box changes when tapped"); eq(a.e("S.lootConv"), not was, "and the setting follows")
@@ -2273,7 +2278,7 @@ def folding_data_cards(b):
     """Navigation (27 Nov): Data cards fold with sensible defaults; tapping the open tab or + Add again closes the drawer."""
     a = App(b)
     a.e("ui.dopen={}")  # the real defaults
-    a.click('[data-act="openadd"]'); a.click('[data-act="tab"][data-t="data"]'); a.click('.dsub [data-s="enc"]')
+    a.click('[data-act="openadd"]'); a.click('#drawer [data-act="tab"][data-t="enc"]')
     eq([x.get_attribute("data-k") for x in a.pg.query_selector_all("#drawer .dcard.fold.on")], ["load"], "Encounters: only Load encounters open")
     check(a.pg.query_selector('#drawer [data-act="encclr"]') and a.pg.query_selector('#drawer [data-act="reinit"]'), "Clear monsters and Reroll in Load encounters")
     check(not a.pg.query_selector('#drawer [data-act="gengo"]'), "generator folded")
@@ -2281,9 +2286,12 @@ def folding_data_cards(b):
     a.click('#drawer [data-act="dfold"][data-k="gen"]'); check(not a.pg.query_selector('#drawer [data-act="gengo"]'), "and again to close it")
     a.mon("mm-goblin-warrior", 2); a.e("S.list.forEach(function(c){c.init=0});renderAll()")
     a.click('#drawer [data-act="reinit"]'); check(a.e("S.list.every(function(c){return c.init!==0})"), "Reroll monster initiative now")
-    a.click('.dsub [data-s="sess"]')
+    a.click('#drawer [data-act="tab"][data-t="enc"]'); check(not a.e("ui.drawer"), "tapping the open Encounters tab closes the drawer")
+    a.click('#bar [data-act="opendata"]')
     eq([x.get_attribute("data-k") for x in a.pg.query_selector_all("#drawer .dcard.fold.on")], ["perm", "rest", "links"], "Session: Player permissions, Rest and links open, the rest folded")
-    a.click('[data-act="tab"][data-t="data"]'); check(not a.e("ui.drawer"), "tapping the open Data tab closes the drawer")
+    a.click('#drawer [data-act="dsec"][data-s="sess"]'); check(not a.e("ui.drawer"), "tapping the open Session tab closes the drawer")
+    a.click('#bar [data-act="opendata"]'); a.e("document.querySelector('#bar [data-act=opendata]').click()")  # the drawer can cover the toolbar
+    check(not a.e("ui.drawer"), "Data again closes it")
     a.click('[data-act="openadd"]'); a.e("S.tab='add';renderDrawer()")
     a.e("document.querySelector('#bar [data-act=openadd],[data-act=openadd]').click()")  # the drawer can cover the toolbar
     check(not a.e("ui.drawer"), "+ Add again closes it")
@@ -2429,21 +2437,30 @@ def treasure_split_and_discord(b):
 
 @test
 def data_tab_sections(b):
-    # Data tab: four sections, one on screen at a time, each control in the section it belongs to
+    # Data menu (toolbar Data, 27 Nov): Session, Sources, Backup as its tabs; Encounters is a tab of the Add menu
     a = App(b); a.pc("Aer")
-    a.click('[data-act="openadd"]'); a.click('[data-act="tab"][data-t="data"]')
-    eq(a.pg.locator('.dsub button').all_inner_texts(), ["Encounters", "Session", "Sources", "Backup"], "section buttons")
+    a.click('#bar [data-act="opendata"]')
+    eq(a.pg.locator('#drawer .dh button').all_inner_texts(), ["Session", "Sources", "Backup"], "Data menu tabs")
+    eq(a.e("dataSec()"), "sess", "Data opens on Session")
+    check(not a.pg.query_selector('#drawer [data-act="close"]'), "no Close button")
+    a.click('#drawer .dh .tab.on'); a.click('#bar [data-act="openadd"]')  # on a phone the drawer covers the toolbar: close it first
+    eq([t.strip() for t in a.pg.locator('#drawer .dh button').all_inner_texts()], ["Add", "Encounters", "Stat block", "Spells & Conditions"], "Add menu tabs")
     want = {"enc": (["Load encounters", "Save encounter", "Encounter generator"], ["gengo", "encsave"]),
             "sess": (["Player permissions", "Rest", "Treasure", "Table view and links", "Saving throw record", "Combat log"], ["sesstog", "rest", "lootgo", "tablewin", "sesson", "logdl"]),
             "src": (["Characters", "Your files", "Rules edition", "Loaded now"], ["kanka", "ddb", "addmonfile"]),
             "bak": (["Backup file"], ["export", "import"])}
     every = [x for v in want.values() for x in v[1]]
     for sec, (titles, acts) in want.items():
-        a.click(f'.dsub [data-s="{sec}"]')
+        if sec == "enc":
+            a.click('#drawer [data-act="tab"][data-t="enc"]'); tab = '#drawer [data-t="enc"]'
+        else:
+            if a.e("ui.dmode") != "data": a.click('#drawer .dh .tab.on'); a.click('#bar [data-act="opendata"]')
+            if a.e("dataSec()") != sec: a.click(f'#drawer [data-act="dsec"][data-s="{sec}"]')
+            tab = f'#drawer [data-s="{sec}"]'
         eq([t.strip(" \n\u25be\u25b8") for t in a.pg.locator('.dcard h3').all_inner_texts()], titles, f"{sec}: cards")
         shown = [x for x in every if a.pg.query_selector(f'#drawer [data-act="{x}"]')]
         eq(shown, acts, f"{sec}: only its own controls")
-        eq(a.pg.get_attribute(f'.dsub [data-s="{sec}"]', "aria-selected"), "true", "selected section marked")
+        check("on" in a.pg.get_attribute(tab, "class"), f"{sec}: its tab marked")
     a.pg.reload(); a.pg.wait_for_function("window.STARTED === true")
     eq(a.e("S.dsec"), "bak", "the section is remembered")
     a.e("ui.drawer=false;S.dsec='bak';renderAll();openData('sess')")
