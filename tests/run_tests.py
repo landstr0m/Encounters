@@ -2294,6 +2294,30 @@ def folding_data_cards(b):
 
 
 @test
+def undo_ten_steps(b):
+    """Undo goes back up to 10 steps (27 Nov); stepping back past a player-link change says it undid that too."""
+    a = App(b, query="?net=local")
+    h = a.pc("Hero", hp=30); g = a.mon("mm-goblin-warrior")[0]
+    for i in range(12):
+        a.e(f"snap('step {i}');findC({g}).hp={10 - (i % 5)}")
+    a.e("renderAll()")
+    eq(a.e("ui.undoS.length"), 10, "at most 10 steps kept")
+    check("10" in a.pg.inner_text('[data-act="undo"]'), "Undo shows how many steps are left")
+    for i in range(11, 1, -1):
+        a.click('[data-act="undo"]')
+        check(f"step {i}" in a.pg.inner_text("#toast"), f"undo {12 - i} names step {i}")
+    eq(a.e("ui.undoS.length"), 0, "ten undos used every step")
+    check(not a.pg.query_selector('[data-act="undo"]'), "no Undo button once the steps run out")
+    eq(a.e(f"findC({g}).hp"), 10 - (1 % 5), "back to the state before step 2 (step 1 value)")
+    # a player change after a step is reverted with it, and the message names it
+    a.e(f"snap('damage');findC({h}).hp=20;undoNotePlayer('Hero healed 5');findC({h}).hp=25;renderAll()")
+    a.click('[data-act="undo"]')
+    eq(a.e(f"findC({h}).hp"), 30, "board back to before the damage")
+    check("Hero healed 5" in a.pg.inner_text("#toast"), "the toast names the player change it also undid")
+    eq(a.errors, [], "errors:")
+
+
+@test
 def encounter_generator_and_namer(b):
     """Data tab: themed random encounter inside the party's XP budget; adjective names for groups."""
     a = App(b, 1024, 768)

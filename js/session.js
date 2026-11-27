@@ -549,6 +549,7 @@ function netReq(m) {
   }
   if (!msg) return;
   logAdd("<b>" + esc(c.name) + "</b> (player) " + esc(msg));
+  undoNotePlayer(c.name + " " + msg);
   feedAdd("\ud83d\udcf1 <b>" + esc(c.name) + "</b> " + esc(msg));
   toast("📱 <b>" + esc(c.name) + "</b> " + esc(msg));
   save();

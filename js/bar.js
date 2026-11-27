@@ -19,7 +19,10 @@ function renderBar() {
     (ui.undo
       ? '<button data-act="undo" title="Undo: ' +
         esc(ui.undo.label) +
-        '" aria-label="Undo"><span class="ic">↶</span><span class="tx"> Undo</span></button>'
+        ((ui.undoS || []).length > 1 ? " (" + ui.undoS.length + " steps back available)" : "") +
+        '" aria-label="Undo"><span class="ic">↶</span><span class="tx"> Undo</span>' +
+        ((ui.undoS || []).length > 1 ? '<span class="uc">' + ui.undoS.length + "</span>" : "") +
+        "</button>"
       : "") +
     '<span class="spacer"></span>' +
     '<button class="dmonly" data-act="openadd" aria-label="Add"><span class="ic">＋</span><span class="tx"> Add</span></button>' +

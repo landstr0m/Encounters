@@ -607,20 +607,37 @@ function condBlocked(c, x) {
   });
 }
 // One-step undo: snapshot the encounter before any change made from the bar, pad, chips or death saves.
+// Undo: the last 10 DM steps (27 Nov; was 1). Each step is a copy of the board taken before a change (ui.undoS, newest
+// last; ui.undo is the newest). Player-link changes don't add steps, but stepping back past one restores the board as it
+// was, so it is undone too: ui.pcL counts them and the Undo message names them.
+var UNDO_MAX = 10;
 function snap(label) {
   if (ui.noSnap) return;
-  ui.undo = { label: label, s: JSON.stringify({ list: S.list, round: S.round, turnId: S.turnId, prev: S.prevTurn }) };
+  ui.undoS = (ui.undoS || [])
+    .concat([
+      { label: label, s: JSON.stringify({ list: S.list, round: S.round, turnId: S.turnId, prev: S.prevTurn }), pc: (ui.pcL || []).length },
+    ])
+    .slice(-UNDO_MAX);
+  ui.undo = ui.undoS[ui.undoS.length - 1];
+}
+// a change from a player link (netReq): remembered so an Undo that reverts it can say so
+function undoNotePlayer(t) {
+  ui.pcL = (ui.pcL || []).concat([t]);
 }
 function undo() {
-  if (!ui.undo) return;
-  logAdd("Undid: " + ui.undo.label);
-  var o = JSON.parse(ui.undo.s);
+  var st = ui.undoS || [],
+    u = st.length && st[st.length - 1] === ui.undo ? st.pop() : ui.undo;
+  if (!u) return;
+  logAdd("Undid: " + u.label);
+  var o = JSON.parse(u.s);
   S.list = o.list;
   S.round = o.round;
   S.turnId = o.turnId;
   S.prevTurn = o.prev;
-  toast("Undid: " + esc(ui.undo.label));
-  ui.undo = null;
+  var lost = u.pc != null ? (ui.pcL || []).slice(u.pc) : [];
+  if (u.pc != null) ui.pcL = (ui.pcL || []).slice(0, u.pc);
+  toast("Undid: " + esc(u.label) + (lost.length ? "<br><b>Also undid player changes:</b> " + lost.map(esc).join(" \u00b7 ") : ""));
+  ui.undo = st.length ? st[st.length - 1] : null;
   pruneSel();
   finishPad();
 }

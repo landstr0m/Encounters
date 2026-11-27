@@ -139,7 +139,7 @@ After an update, open the app once while online, then close and reopen it to get
 - The initiative strip is hidden until combat starts.
 
 ## Finding your way around (27 Nov)
-- **Toolbar:** Next turn, End combat, Undo · **+ Add**, **🛡 Defences**, **📡** (remote session), Table view, **Clear all**. + Add, 🛡 and 📡 open their drawer; tap the same button again to close it.
+- **Toolbar:** Next turn, End combat, Undo (up to 10 steps back; the small number shows how many are left. Player-link changes don't use up steps, but stepping back past one restores the board as it was, so that change is undone too and the message names it) · **+ Add**, **🛡 Defences**, **📡** (remote session), Table view, **Clear all**. + Add, 🛡 and 📡 open their drawer; tap the same button again to close it.
 - **Drawer tabs:** Add, Stat block, Edit, Spells & Conditions, Data. Tapping the tab that is already open closes the drawer (Stat block first switches to a newly selected creature).
 - **Data → Encounters:** three folding sections, the one used at the table first: **Load encounters** (Clear monsters keeping players, Reroll monster initiative now or on load, saved encounters with Load / Add), **Save encounter** (opens by itself when a loaded encounter is on the board), **Encounter generator**. Tap a title to open or fold it.
 - **Data → Session:** Rest and Table view and player links open; Treasure (opens after End combat), Saving throw record and Combat log folded.

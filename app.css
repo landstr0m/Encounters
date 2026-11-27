@@ -3255,6 +3255,12 @@ button {
   flex: 1;
   min-height: 44px;
 }
+.uc {
+  margin-left: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted);
+}
 .merest {
   margin: 0 0 8px;
   padding: 10px 12px;
