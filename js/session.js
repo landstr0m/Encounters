@@ -563,38 +563,11 @@ function sessLink(c) {
   if (!Z.keys[k]) Z.keys[k] = rnd(8);
   return b + "&p=" + encodeURIComponent(k) + "&k=" + Z.keys[k];
 }
-function sessHTML() {
-  var Z = sessOf(),
-    P = S.list.filter(function (c) {
-      return c.kind === "pc";
-    });
-  var st = {
-    off: "Off",
-    wait: "Connecting…",
-    on: "Live",
-    err: "Connection problem: check Wi-Fi; if it stays, the Supabase project may be paused (restore it in the Supabase dashboard)",
-    nocfg: "Not set up yet: add your Supabase project URL and publishable key to session.json (see README)",
-  }[Z.on ? NET.st : "off"];
-  var h =
-    '<p><b>Other devices</b>: the table link shows the turn order; a player link also lets that player change their own character when you allow it below. <span class="sst ' +
-    (Z.on ? NET.st : "off") +
-    '">' +
-    esc(st) +
-    "</span></p>" +
-    '<div class="row"><button class="' +
-    (Z.on ? "" : "add") +
-    '" data-act="sesson">' +
-    (Z.on ? "Stop session" : "Start session") +
-    "</button>" +
-    (Z.on
-      ? '<button data-act="sesscopy" data-l="all">Copy all links</button>' +
-        (S.hook ? '<button data-act="sessdisc" title="Posts only the view-only table link">Table link to Discord</button>' : "")
-      : "") +
-    '<button data-act="sessnew">' +
-    (ui.sessNew ? "Tap again: old links stop working" : "New links") +
-    "</button></div>";
-  if (!Z.on) return h;
-  h +=
+// Data → Session → Player permissions (27 Nov: its own card above Rest, split from the links card). Kept when the
+// session is off, so they can be set before it starts.
+function sessPermHTML() {
+  var Z = sessOf();
+  return (
     '<div class="sesst"><b>Players may change:</b>' +
     [
       ["hp", "HP"],
@@ -616,7 +589,40 @@ function sessHTML() {
         );
       })
       .join("") +
-    "</div>";
+    "</div>"
+  );
+}
+function sessHTML() {
+  var Z = sessOf(),
+    P = S.list.filter(function (c) {
+      return c.kind === "pc";
+    });
+  var st = {
+    off: "Off",
+    wait: "Connecting…",
+    on: "Live",
+    err: "Connection problem: check Wi-Fi; if it stays, the Supabase project may be paused (restore it in the Supabase dashboard)",
+    nocfg: "Not set up yet: add your Supabase project URL and publishable key to session.json (see README)",
+  }[Z.on ? NET.st : "off"];
+  var h =
+    '<p><b>Other devices</b>: the table link shows the turn order; a player link also lets that player change their own character when you allow it in <b>Player permissions</b>. <span class="sst ' +
+    (Z.on ? NET.st : "off") +
+    '">' +
+    esc(st) +
+    "</span></p>" +
+    '<div class="row"><button class="' +
+    (Z.on ? "" : "add") +
+    '" data-act="sesson">' +
+    (Z.on ? "Stop session" : "Start session") +
+    "</button>" +
+    (Z.on
+      ? '<button data-act="sesscopy" data-l="all">Copy all links</button>' +
+        (S.hook ? '<button data-act="sessdisc" title="Posts only the view-only table link">Table link to Discord</button>' : "")
+      : "") +
+    '<button data-act="sessnew">' +
+    (ui.sessNew ? "Tap again: old links stop working" : "New links") +
+    "</button></div>";
+  if (!Z.on) return h;
   var row = function (n, l, c) {
     return (
       '<div class="lib"><span class="grow"><b>' +

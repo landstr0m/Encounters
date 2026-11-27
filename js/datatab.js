@@ -1151,7 +1151,7 @@ function openData(sec) {
   renderDrawer();
 }
 // A Data card that folds: tap the title to open or close it (open state in ui.dopen, defaults in DOPEN; 27 Nov).
-var DOPEN = { load: true, save: false, gen: false, rest: true, last: true, loot: false, links: true, svrec: false, log: false };
+var DOPEN = { load: true, save: false, gen: false, perm: true, rest: true, last: true, loot: false, links: true, svrec: false, log: false };
 function dopen(k) {
   ui.dopen = ui.dopen || {};
   if (k === "save" && encCur() && ui.dopen.save == null) return true; // an encounter loaded on the board: Save changes is the next step
@@ -1203,6 +1203,12 @@ function dataSessHTML() {
   return (
     (S.endSum ? dfold("last", "Last combat", "", endHTML()) : "") +
     dfold(
+      "perm",
+      "Player permissions",
+      "What each player may change from their own link. Takes effect while a session is live (Table view and links); a rest opens HP and spell slots for its length.",
+      sessPermHTML(),
+    ) +
+    dfold(
       "rest",
       "Rest",
       "A rest restores what it can (long: all HP and spell slots; short: pact slots) and lets players heal and restore spell slots on their links until you end it; then their permissions go back to your settings.",
@@ -1216,7 +1222,7 @@ function dataSessHTML() {
     ) +
     dfold(
       "links",
-      "Table view and player links",
+      "Table view and links",
       "",
       '<p><b>This device</b>: a read-only player view in a second window that follows this one live.</p><div class="row"><button data-act="tablewin">Open table window</button></div>' +
         sessHTML(),

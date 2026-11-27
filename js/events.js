@@ -59,6 +59,7 @@ $("#bar").addEventListener("click", function (e) {
     }
     ui.dopen = ui.dopen || {};
     ui.dopen.links = true;
+    ui.dopen.perm = true;
     openData("sess");
     var sb0 = document.querySelector('#drawer [data-act="sesson"]');
     if (sb0) sb0.scrollIntoView();

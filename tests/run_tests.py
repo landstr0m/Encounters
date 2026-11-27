@@ -2282,7 +2282,7 @@ def folding_data_cards(b):
     a.mon("mm-goblin-warrior", 2); a.e("S.list.forEach(function(c){c.init=0});renderAll()")
     a.click('#drawer [data-act="reinit"]'); check(a.e("S.list.every(function(c){return c.init!==0})"), "Reroll monster initiative now")
     a.click('.dsub [data-s="sess"]')
-    eq([x.get_attribute("data-k") for x in a.pg.query_selector_all("#drawer .dcard.fold.on")], ["rest", "links"], "Session: Rest and links open, the rest folded")
+    eq([x.get_attribute("data-k") for x in a.pg.query_selector_all("#drawer .dcard.fold.on")], ["perm", "rest", "links"], "Session: Player permissions, Rest and links open, the rest folded")
     a.click('[data-act="tab"][data-t="data"]'); check(not a.e("ui.drawer"), "tapping the open Data tab closes the drawer")
     a.click('[data-act="openadd"]'); a.e("S.tab='add';renderDrawer()")
     a.e("document.querySelector('#bar [data-act=openadd],[data-act=openadd]').click()")  # the drawer can cover the toolbar
@@ -2434,7 +2434,7 @@ def data_tab_sections(b):
     a.click('[data-act="openadd"]'); a.click('[data-act="tab"][data-t="data"]')
     eq(a.pg.locator('.dsub button').all_inner_texts(), ["Encounters", "Session", "Sources", "Backup"], "section buttons")
     want = {"enc": (["Load encounters", "Save encounter", "Encounter generator"], ["gengo", "encsave"]),
-            "sess": (["Rest", "Treasure", "Table view and player links", "Saving throw record", "Combat log"], ["rest", "lootgo", "tablewin", "sesson", "logdl"]),
+            "sess": (["Player permissions", "Rest", "Treasure", "Table view and links", "Saving throw record", "Combat log"], ["sesstog", "rest", "lootgo", "tablewin", "sesson", "logdl"]),
             "src": (["Characters", "Your files", "Rules edition", "Loaded now"], ["kanka", "ddb", "addmonfile"]),
             "bak": (["Backup file"], ["export", "import"])}
     every = [x for v in want.values() for x in v[1]]
