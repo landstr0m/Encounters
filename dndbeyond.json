@@ -290,5 +290,125 @@
   "url": "https://dndbeyond.com/characters/172192516",
   "modified": "2026-11-19T21:19:31.258Z",
   "kanka": 9864074
+ },
+ {
+  "id": 172556030,
+  "name": "Fritjof Små",
+  "classes": "Inquisitive (XGtE) Rogue 3",
+  "level": 3,
+  "race": "Stout Halfling",
+  "abilities": {
+   "str": 8,
+   "dex": 19,
+   "con": 13,
+   "int": 14,
+   "wis": 10,
+   "cha": 14
+  },
+  "mods": {
+   "str": -1,
+   "dex": 4,
+   "con": 1,
+   "int": 2,
+   "wis": 0,
+   "cha": 2
+  },
+  "initMod": 6,
+  "passivePerception": 12,
+  "ac": 15,
+  "hp": 21,
+  "acNote": "",
+  "saves": {
+   "str": -1,
+   "dex": 6,
+   "con": 1,
+   "int": 4,
+   "wis": 0,
+   "cha": 2
+  },
+  "saveProf": [
+   "dex",
+   "int"
+  ],
+  "advSaves": [],
+  "advNote": "",
+  "resist": [
+   "poison"
+  ],
+  "immune": [],
+  "vulnerable": [],
+  "condImmune": [],
+  "speed": "25 ft.",
+  "senses": "",
+  "spells": [],
+  "items": [
+   {
+    "n": "Bedroll",
+    "q": 1
+   },
+   {
+    "n": "Bullseye Lantern",
+    "q": 1
+   },
+   {
+    "n": "Dagger",
+    "q": 1
+   },
+   {
+    "n": "Leather",
+    "q": 1
+   },
+   {
+    "n": "Mess Kit",
+    "q": 1
+   },
+   {
+    "n": "Rapier",
+    "q": 1
+   },
+   {
+    "n": "Rations (1 day)",
+    "q": 10
+   },
+   {
+    "n": "Rope, Hempen (50 feet)",
+    "q": 1
+   },
+   {
+    "n": "Shortbow",
+    "q": 1
+   },
+   {
+    "n": "Shortsword",
+    "q": 1
+   },
+   {
+    "n": "Thieves' Tools",
+    "q": 1
+   },
+   {
+    "n": "Tinderbox",
+    "q": 1
+   },
+   {
+    "n": "Torch",
+    "q": 10
+   },
+   {
+    "n": "Waterskin",
+    "q": 1
+   }
+  ],
+  "parsed": [
+   {
+    "class": "rogue",
+    "subclass": "Inquisitive (XGtE)",
+    "level": 3
+   }
+  ],
+  "image": "https://www.dndbeyond.com/avatars/60075/919/1581111423-172556030.jpeg?width=150&height=150&fit=crop&quality=95&auto=webp",
+  "url": "https://dndbeyond.com/characters/172556030",
+  "modified": "2026-11-26T20:03:07.167527Z",
+  "kanka": 10056489
  }
 ]
