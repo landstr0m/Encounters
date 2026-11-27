@@ -440,7 +440,7 @@ function sessHTML() {
       ["init", "Initiative"],
       ["st", "Conditions"],
       ["rs", "Reactions and spell slots (spend only)"],
-      ["dc", "Show the DC on save requests (players answer passed / failed)"],
+      ["dc", "Show save DCs (players tap passed / failed)"],
     ]
       .map(function (x) {
         return (

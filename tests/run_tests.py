@@ -1846,6 +1846,11 @@ def remote_session_links(b):
     a.click('[data-act="next"]'); p.pg.wait_for_timeout(600)
     check(not p.pg.query_selector("#me .meask"), "the request ends with the turn")
     # player card: each entry box sits on its own line next to its own Set button
+    a.click('[data-act="openadd"]'); a.e("S.tab='data';S.dsec='sess';renderDrawer()")
+    dr = a.pg.query_selector("#drawer").bounding_box()
+    over = [l.inner_text() for l in a.pg.query_selector_all("#drawer .sesst label") if l.bounding_box()["x"] + l.bounding_box()["width"] > dr["x"] + dr["width"] + 1]
+    eq(over, [], "session toggles stay inside the drawer")
+    a.e("ui.drawer=false;renderAll()")
     a.e("S.sess.edit.ac=true;S.sess.edit.init=true;save()"); p.pg.wait_for_timeout(600)
     bx = lambda sel: p.pg.query_selector(sel).bounding_box()
     ia, ba, ii = bx("#meac"), bx('#me [data-f="ac"]'), bx("#meinit")
@@ -2149,6 +2154,27 @@ def added_spells_read_and_cast(b):
     k = a.e(f"actsOf(monFor(findC({g}))).find(function(p){{return p.n==='Hold Person'}}).key")
     a.click(f'#turn [data-act="use"][data-i="{k}"]')
     eq(a.e("ui.act && ui.act.d && ui.act.d.save && ui.act.d.save.dc"), 13, "cast uses its own DC 13")
+    eq(a.errors, [], "errors:")
+
+
+@test
+def rider_save_keeps_on_hit_conditions(b):
+    """Bug A1: an attack whose hit grapples and then asks for a rider save (Grell-style): a saved target is still Grappled."""
+    a = App(b)
+    g = a.mon("mm-goblin-warrior")[0]; h = a.pc("Hero"); p2 = a.pc("Pal")
+    txt = ("Melee Attack Roll: +4, reach 10 ft. Hit: 7 (1d10 + 2) Piercing damage. If the target is Medium or smaller, it has the "
+           "Grappled condition (escape DC 12) from the tentacles. Constitution Saving Throw: DC 11. Failure: The target has the "
+           "Poisoned condition and the Paralyzed condition.")
+    d = a.j(f"parseAct('Test Tentacles', {json.dumps(txt)}, 'a')")
+    eq((d["rider"], d["hconds"], d["esc"]), ({"ab": 2, "dc": 11}, ["Grappled"], 12), "rider save, on-hit conditions and escape DC read")
+    a.e(f"findC({g}).x=[{{t:'a',n:'Test Tentacles',d:{json.dumps(txt)}}}];findC({g}).hideBase=true;S.list.forEach(function(c){{c.init=c.id==={g}?20:5}});S.turnId={g};ui.cardOpen=true;save();renderBoard()")
+    a.click('#turn [data-act="use"]')
+    a.e(f"ui.sel={{}};ui.sel[{h}]=true;ui.sel[{p2}]=true;ui.out[{h}]='rsave';renderPad()")
+    a.click('#pad [data-act="papply"]')
+    hc, pc2 = a.j(f"findC({h}).conds"), a.j(f"findC({p2}).conds")
+    check("Grappled" in hc and "Poisoned" not in hc and "Paralyzed" not in hc, f"hit but saved: Grappled only: {hc}")
+    check(all(x in pc2 for x in ("Grappled", "Poisoned", "Paralyzed")), f"hit and failed: all three: {pc2}")
+    eq((a.e(f"findC({h}).gb"), a.e(f"findC({h}).gdc")), (g, 12), "the saved target is grappled by the attacker, escape DC 12")
     eq(a.errors, [], "errors:")
 
 

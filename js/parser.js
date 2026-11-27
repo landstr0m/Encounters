@@ -189,7 +189,11 @@ function parseAct(name, text, sec, others) {
     var hs = hit.match(
       /(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) Saving Throw:? DC (\d+)|DC (\d+) (Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) saving throw/,
     );
-    if (hs) p.rider = { ab: ABN[hs[1] || hs[4]], dc: +(hs[2] || hs[3]) };
+    if (hs) {
+      p.rider = { ab: ABN[hs[1] || hs[4]], dc: +(hs[2] || hs[3]) };
+      // conditions written before the rider save land on any hit (e.g. Grappled), the rest only on a failed save (bug A1)
+      p.hconds = pConds(hit.slice(0, hs.index));
+    }
     p.ok = p.dmg.length > 0 || p.conds.length > 0;
     if (p.ok && !p.dmg.length) p.textOnly = true;
     return p;

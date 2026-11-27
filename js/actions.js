@@ -1472,6 +1472,26 @@ function actApply(T) {
       return ui.pend[x];
     }),
     sk = stT.length ? applyPend(stT) : [];
+  // hit but saved against the rider: only the on-hit conditions (Grappled before "Constitution Saving Throw") apply (bug A1)
+  var hon = [],
+    rsT =
+      a.d.kind === "atk" && (a.d.hconds || []).length
+        ? T.filter(function (t) {
+            return actOut(t) === "rsave";
+          })
+        : [];
+  if (rsT.length) {
+    var pend0 = ui.pend,
+      hp0 = {};
+    a.d.hconds.forEach(function (x) {
+      if (pend0[x]) hp0[x] = true;
+    });
+    hon = Object.keys(hp0);
+    ui.pend = hp0;
+    if (hon.length) sk = sk.concat(applyPend(rsT));
+    ui.pend = pend0;
+    if (!hon.length) rsT = [];
+  }
   stT.forEach(function (t) {
     if (a.d.stage && ui.pend[a.d.stage.from]) stgSet(t, a.d.stage.from, a.d.stage, a.d, a.n);
     (a.d.dend || []).forEach(function (x) {
@@ -1493,7 +1513,7 @@ function actApply(T) {
     rxl.push(esc(t.name) + ": " + esc(x.n));
   });
   if (ui.pend.Grappled)
-    stT.forEach(function (t) {
+    stT.concat(rsT).forEach(function (t) {
       if (t.conds.indexOf("Grappled") >= 0) {
         t.gb = att.id;
         t.gdc = a.d.esc || null;
@@ -1515,6 +1535,21 @@ function actApply(T) {
         })
         .join(", ") +
       (sk.length ? " (immune: " + sk.join(", ") + ")" : "");
+  var rsl = rsT.length
+    ? hon
+        .map(function (x) {
+          return esc(nm(x));
+        })
+        .join(", ") +
+      " \u2192 " +
+      rsT
+        .map(function (t) {
+          return esc(t.name);
+        })
+        .join(", ") +
+      " (saved against the rest)"
+    : "";
+  if (rsl) msg += "<br><b>On the hit:</b> " + rsl;
   if (conc.length) msg += "<br><b>Concentration:</b> " + conc.join(" \u00b7 ");
   msg += endedMsg();
   if (rxl.length) msg += "<br><b>Reaction:</b> " + rxl.join(" \u00b7 ");
@@ -1539,7 +1574,8 @@ function actApply(T) {
               return esc(t.name);
             })
             .join(", ")
-        : ""),
+        : "") +
+      (rsl ? " \u00b7 " + rsl : ""),
   );
   var how = a.how;
   ui.act = null;

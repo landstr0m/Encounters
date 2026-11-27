@@ -2,6 +2,13 @@
 
 Newest first. Run `python tests/run_tests.py` after every change (see the README).
 
+## 2026-11-27 - Rider save dropped the on-hit grapple
+
+| # | Finding | Cause | Fix / status |
+|---|---------|-------|--------------|
+| A1 | Grell Paralyzing Tentacles: a target that passed the Con save (DC 11) was not Grappled (escape DC 12), though the grapple happens on any hit | Apply treated "hit but saved" as "no conditions at all"; the parser did not record which conditions come before the rider save | `parseAct()` keeps `hconds` (conditions written before the rider save); Apply gives "hit but saved" targets only those, with the grappler and escape DC. Built-in check: of 18 SRD attacks with a rider save only the Otyugh Bite gains one (Poisoned on a hit, save after a Long Rest: correct). Test `rider_save_keeps_on_hit_conditions` (fails on the old code) |
+| A2 | The "Show the DC" toggle label ran off the side of the drawer | Long label and `white-space: nowrap` | Shorter label ("Show save DCs (players tap passed / failed)"); toggles may wrap; checked in `remote_session_links` |
+
 ## 2026-11-27 - Pad: More hidden during attacks, Apply squeezed
 
 | # | Finding | Cause | Fix / status |

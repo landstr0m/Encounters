@@ -3027,7 +3027,7 @@ button {
   align-items: center;
   gap: 6px;
   min-height: 44px;
-  white-space: nowrap;
+  max-width: 100%; /* long labels wrap inside the drawer (27 Nov) */
 }
 .sesst input {
   flex: none;
