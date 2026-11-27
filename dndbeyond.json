@@ -408,7 +408,321 @@
   ],
   "image": "https://www.dndbeyond.com/avatars/60075/919/1581111423-172556030.jpeg?width=150&height=150&fit=crop&quality=95&auto=webp",
   "url": "https://dndbeyond.com/characters/172556030",
-  "modified": "2026-11-26T20:03:07.167527Z",
+  "modified": "2026-11-26T20:03:07.167Z",
   "kanka": 10056489
+ },
+ {
+  "id": 170472585,
+  "name": "Gidion Monkshood",
+  "classes": "Circle of the Shepherd Druid 3",
+  "level": 3,
+  "race": "Wood Elf",
+  "abilities": {
+   "str": 10,
+   "dex": 16,
+   "con": 14,
+   "int": 10,
+   "wis": 16,
+   "cha": 8
+  },
+  "mods": {
+   "str": 0,
+   "dex": 3,
+   "con": 2,
+   "int": 0,
+   "wis": 3,
+   "cha": -1
+  },
+  "initMod": 3,
+  "passivePerception": 15,
+  "ac": 16,
+  "hp": 24,
+  "acNote": "",
+  "saves": {
+   "str": 0,
+   "dex": 3,
+   "con": 2,
+   "int": 2,
+   "wis": 5,
+   "cha": -1
+  },
+  "saveProf": [
+   "int",
+   "wis"
+  ],
+  "advSaves": [],
+  "advNote": "",
+  "resist": [],
+  "immune": [],
+  "vulnerable": [],
+  "condImmune": [],
+  "speed": "30 ft.",
+  "senses": "Darkvision 60 ft.",
+  "spells": [
+   "Cure Wounds",
+   "Entangle",
+   "Guidance",
+   "Gust of Wind",
+   "Moonbeam",
+   "Pass without Trace",
+   "Shillelagh",
+   "Spike Growth"
+  ],
+  "items": [
+   {
+    "n": "Amulet",
+    "q": 1
+   },
+   {
+    "n": "Backpack",
+    "q": 1
+   },
+   {
+    "n": "Bedroll",
+    "q": 1
+   },
+   {
+    "n": "Clothes, Common",
+    "q": 1
+   },
+   {
+    "n": "Herbalism Kit",
+    "q": 1
+   },
+   {
+    "n": "Leather",
+    "q": 1
+   },
+   {
+    "n": "Longbow",
+    "q": 1
+   },
+   {
+    "n": "Oil",
+    "q": 2
+   },
+   {
+    "n": "Pan Flute",
+    "q": 1
+   },
+   {
+    "n": "Quarterstaff",
+    "q": 1
+   },
+   {
+    "n": "Rapier",
+    "q": 1
+   },
+   {
+    "n": "Rations",
+    "q": 10
+   },
+   {
+    "n": "Rope",
+    "q": 1
+   },
+   {
+    "n": "Shield",
+    "q": 1
+   },
+   {
+    "n": "Shortbow",
+    "q": 1
+   },
+   {
+    "n": "Sickle",
+    "q": 1
+   },
+   {
+    "n": "Staff",
+    "q": 1
+   },
+   {
+    "n": "Tinderbox",
+    "q": 1
+   },
+   {
+    "n": "Torch",
+    "q": 10
+   },
+   {
+    "n": "Vestments",
+    "q": 1
+   },
+   {
+    "n": "Waterskin",
+    "q": 1
+   }
+  ],
+  "parsed": [
+   {
+    "class": "druid",
+    "subclass": "Circle of the Shepherd",
+    "level": 3
+   }
+  ],
+  "image": "https://www.dndbeyond.com/avatars/60184/696/1581111423-170472585.jpeg?width=150&height=150&fit=crop&quality=95&auto=webp",
+  "url": "https://dndbeyond.com/characters/170472585",
+  "modified": "2026-11-26T20:02:33.71Z",
+  "kanka": 9815497
+ },
+ {
+  "id": 172556536,
+  "name": "Miria Ashfall",
+  "classes": "The Fiend Warlock 3",
+  "level": 3,
+  "race": "Tiefling",
+  "abilities": {
+   "str": 9,
+   "dex": 14,
+   "con": 14,
+   "int": 12,
+   "wis": 10,
+   "cha": 16
+  },
+  "mods": {
+   "str": -1,
+   "dex": 2,
+   "con": 2,
+   "int": 1,
+   "wis": 0,
+   "cha": 3
+  },
+  "initMod": 2,
+  "passivePerception": 10,
+  "ac": 13,
+  "hp": 24,
+  "acNote": "",
+  "saves": {
+   "str": -1,
+   "dex": 2,
+   "con": 2,
+   "int": 1,
+   "wis": 2,
+   "cha": 5
+  },
+  "saveProf": [
+   "wis",
+   "cha"
+  ],
+  "advSaves": [],
+  "advNote": "",
+  "resist": [
+   "fire"
+  ],
+  "immune": [],
+  "vulnerable": [],
+  "condImmune": [],
+  "speed": "30 ft.",
+  "senses": "Darkvision 60 ft.",
+  "spells": [
+   "Arms of Hadar",
+   "Eldritch Blast",
+   "Fire Bolt",
+   "Frostbite",
+   "Hellish Rebuke",
+   "Hex",
+   "Ray of Frost",
+   "Spare the Dying",
+   "Thaumaturgy",
+   "Witch Bolt"
+  ],
+  "items": [
+   {
+    "n": "Acid (vial)",
+    "q": 1
+   },
+   {
+    "n": "Backpack",
+    "q": 1
+   },
+   {
+    "n": "Clothes, Fine",
+    "q": 1
+   },
+   {
+    "n": "Component Pouch",
+    "q": 1
+   },
+   {
+    "n": "Crossbow Bolts",
+    "q": 20
+   },
+   {
+    "n": "Crossbow, Light",
+    "q": 1
+   },
+   {
+    "n": "Crowbar",
+    "q": 1
+   },
+   {
+    "n": "Dagger",
+    "q": 2
+   },
+   {
+    "n": "Disguise Kit",
+    "q": 1
+   },
+   {
+    "n": "Gunpowder, Powder Horn",
+    "q": 1
+   },
+   {
+    "n": "Hammer",
+    "q": 1
+   },
+   {
+    "n": "Handaxe",
+    "q": 1
+   },
+   {
+    "n": "Leather",
+    "q": 1
+   },
+   {
+    "n": "Piton",
+    "q": 10
+   },
+   {
+    "n": "Poison, Basic (vial)",
+    "q": 1
+   },
+   {
+    "n": "Rations (1 day)",
+    "q": 10
+   },
+   {
+    "n": "Rope, Hempen (50 feet)",
+    "q": 1
+   },
+   {
+    "n": "Spell Scroll (2nd Level)",
+    "q": 2
+   },
+   {
+    "n": "Tinderbox",
+    "q": 1
+   },
+   {
+    "n": "Torch",
+    "q": 10
+   },
+   {
+    "n": "Waterskin",
+    "q": 1
+   }
+  ],
+  "parsed": [
+   {
+    "class": "warlock",
+    "subclass": "The Fiend",
+    "level": 3
+   }
+  ],
+  "image": "",
+  "url": "https://dndbeyond.com/characters/172556536",
+  "modified": "2026-11-26T20:17:07.964Z",
+  "kanka": 10056511
  }
 ]

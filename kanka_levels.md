@@ -4,7 +4,6 @@ Level-ups to log on Kanka:
 - **Aeliana the Eloquent**: Level 2 → **3** (4 sessions: 08, 10, 11, 12)
 - **Gunther Murdock**: Level 2 → **3** (3 sessions: 03, 07, 10)
 - **Harold 'Hal' Sorofield**: Level 1 → **2** (2 sessions: 03, 11)
-- **Miria Ashfall**: Level 2 → **3** (3 sessions: 10, 11, 12)
 - **Trash**: Level 2 → **3** (3 sessions: 03, 09, 12)
 
 Session reports with no characters named (please add who attended):

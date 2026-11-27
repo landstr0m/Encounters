@@ -646,7 +646,12 @@
   "hpEst": 24,
   "image": "https://th.kanka.io/v6rRZ3ksVCe9Q1WaU_jjsiW-oEI=/40x40/filters:focal(1086x1350:1106x1370)/src/campaigns/227292/01a0a167-53d4-71a0-ac96-85e22c8e38d7/1.jpg",
   "url": "https://app.kanka.io/w/227292/entities/9815497",
-  "ddb": []
+  "ddb": [
+   {
+    "id": 170472585,
+    "from": "description"
+   }
+  ]
  },
  {
   "id": 9899034,
@@ -950,15 +955,15 @@
   "name": "Miria Ashfall",
   "title": null,
   "race": "Tiefling (Zariel)",
-  "classes": "Warlock - 2",
+  "classes": "Warlock - 3",
   "parsed": [
    {
     "class": "warlock",
     "subclass": "",
-    "level": 2
+    "level": 3
    }
   ],
-  "level": 2,
+  "level": 3,
   "notes": [],
   "abilities": {
    "str": 9,
@@ -1004,10 +1009,15 @@
     "src": "species"
    }
   ],
-  "hpEst": 17,
+  "hpEst": 24,
   "image": "https://cdn-app.kanka.io/images/defaults/subscribers/characters.jpeg",
   "url": "https://app.kanka.io/w/227292/entities/10056511",
-  "ddb": []
+  "ddb": [
+   {
+    "id": 172556536,
+    "from": "description"
+   }
+  ]
  },
  {
   "id": 9799958,
