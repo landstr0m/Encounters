@@ -1700,6 +1700,10 @@ def remote_session_links(b):
     check("Prone" in a.c(hero)["conds"], "player condition applied")
     a.pg.click('[data-act="openadd"]'); a.e("S.tab='data';S.dsec='sess';renderDrawer()")
     check(a.pg.query_selector('[data-act="sesstog"][data-k="hp"]') and "view=player" in a.pg.inner_text("#drawer"), "Data tab shows toggles and links")
+    for _ in range(2):  # bug D1: a tap on the box itself must change it
+        sel = '#drawer input[data-act="sesstog"][data-k="hp"]'
+        was = a.pg.is_checked(sel); a.click(sel)
+        eq((a.pg.is_checked(sel), a.e("!!sessOf().edit.hp")), (not was, not was), "player HP toggle follows a tap")
     eq(a.errors + t.errors + p.errors, [], "errors:")
 
 
@@ -1764,6 +1768,23 @@ def consumables_on_player_card(b):
     a.e("ui.rk='';renderDrawer()"); check("Caltrops" not in a.pg.inner_text("#refl"), "default list stays spells and conditions")
     eq(a.j("Object.keys(ITEMFX).filter(function(k){return !itemRef(k)||ITEMFX[k].st&&ITEMFX[k].st.some(function(x){return itemData(k,S.list[0]).st.indexOf(x)<0})})"), [], "every item effect matches an SRD item and known statuses")
     check(not a.errors, a.errors)
+
+
+@test
+def drawer_checkboxes_respond_to_taps(b):
+    """Bug D1: tapping a checkbox in the Data tab did nothing (the drawer was redrawn before the box's change reached it)."""
+    a = App(b, 1024, 768)
+    a.click('[data-act="openadd"]'); a.e("ui.genOpen=true;S.tab='data';S.dsec='enc';renderDrawer()")
+    for k, read in (("namer", "!!S.namer"), ("quirk", "!!S.quirk"), ("fresh", "!!genOpt().fresh"), ("tw", "!!genOpt().tw")):
+        sel = f'#drawer input[data-act="genchk"][data-k="{k}"]'
+        for _ in range(2):
+            was = a.pg.is_checked(sel); a.click(sel)
+            eq(a.pg.is_checked(sel), not was, f"{k}: the box changes when tapped")
+            eq(a.e(read), not was, f"{k}: the setting follows the box")
+    a.e("S.dsec='sess';renderDrawer()")
+    sel = '#drawer input[data-act="lootconv"]'
+    was = a.pg.is_checked(sel); a.click(sel)
+    eq(a.pg.is_checked(sel), not was, "treasure gems box changes when tapped"); eq(a.e("S.lootConv"), not was, "and the setting follows")
 
 
 @test

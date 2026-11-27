@@ -2,6 +2,12 @@
 
 Newest first. Run `python tests/run_tests.py` after every change (see the README).
 
+## 2026-11-27 - Data tab checkboxes did not respond
+
+| # | Finding | Cause | Fix / status |
+|---|---------|-------|--------------|
+| D1 | Under Data → Encounters → More options, "Name groups with adjectives" and "Morale and quirk line" could not be ticked (found while preparing an encounter; the same held for the twist and "skip recent monsters" boxes and the treasure gems box) | The drawer's click listener redrew the drawer for every element with `data-act`, checkboxes included. The redraw replaced the box before its change event reached the drawer, so the setting never changed and the new box showed the old state. Tests set these options in code and never tapped the boxes | Inputs are left to the change / input listeners (`expmon` stays on click). Test `drawer_checkboxes_respond_to_taps` taps each box twice; `remote_session_links` now taps a player toggle |
+
 ## 2026-11-27 — Kanka player update failed
 
 | # | Finding | Cause | Fix / status |

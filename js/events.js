@@ -1053,6 +1053,9 @@ dr.addEventListener("click", function (e) {
   if (!b) return;
   var act = b.dataset.act;
   if (act === "qty" || act === "at" || b.tagName === "SELECT") return;
+  // Inputs are handled by the change / input listeners below. Redrawing here would replace the box before its change event
+  // reaches the drawer, so the tap was lost (bug D1). expmon is the one input still handled on click.
+  if (b.tagName === "INPUT" && act !== "expmon") return;
   if (act === "dsv") {
     ui.dsv = +b.dataset.n;
     renderDrawer();
