@@ -127,6 +127,8 @@ After an update, open the app once while online, then close and reopen it to get
 
 **Prepared encounters and notes (Data → Encounters)**
 - Save the current monsters and effects with a note; later **Load** (replaces monsters, keeps players) or **Add** (reinforcements). The note shows as a banner above the table. In lair is saved too.
+- **Preparing several encounters:** **Save and clear monsters** saves and empties the board in one tap; **Clear monsters (keep players)** empties it without saving. The party stays, so the difficulty budget is right for the next one. Undo brings cleared monsters back.
+- **Changing a saved encounter:** Load it, edit the board, then **Save changes** (shown as "On the board: …"). The toolbar 🗑 **Clear** still removes everything, players included.
 
 **Screens**
 - iPad and laptop: full layout; the drawer opens on the right.

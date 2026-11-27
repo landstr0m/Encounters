@@ -746,20 +746,35 @@ function addPanelHTML() {
   }
   return h;
 }
-function encSave() {
-  var nm = ui.encName.trim();
-  if (!nm) return "Give the encounter a name first.";
-  var L = S.list.filter(function (c) {
-    return c.kind !== "pc";
-  });
-  if (!L.length) return "Add monsters or effects to the tracker first, then save.";
-  var snap = clone(L).map(function (c) {
+// The monsters and effects on the board, ready to keep as a saved encounter (players are never saved with it).
+function encSnap() {
+  return clone(
+    S.list.filter(function (c) {
+      return c.kind !== "pc";
+    }),
+  ).map(function (c) {
     c.spent = {};
     ["base", "rx", "la", "lr", "exp", "cc"].forEach(function (k) {
       delete c[k];
     });
     return c;
   });
+}
+// The saved encounter last loaded or saved (S.encCur, FB5), if it still exists: "Save changes" writes back to it.
+function encCur() {
+  return (
+    (S.encCur &&
+      S.enc.find(function (e) {
+        return e.id === S.encCur;
+      })) ||
+    null
+  );
+}
+function encSave() {
+  var nm = ui.encName.trim();
+  if (!nm) return "Give the encounter a name first.";
+  var snap = encSnap();
+  if (!snap.length) return "Add monsters or effects to the tracker first, then save.";
   var old = S.enc.find(function (e) {
     return e.name.toLowerCase() === nm.toLowerCase();
   });
@@ -774,10 +789,40 @@ function encSave() {
   };
   if (old) S.enc[S.enc.indexOf(old)] = e;
   else S.enc.push(e);
+  S.encCur = e.id;
   ui.encName = ui.encNote = "";
   return "Saved \u201c" + nm + "\u201d (" + snap.length + " entries).";
 }
-// Load a prepared encounter (replace the monsters, keep the players) or add it as reinforcements.
+// FB5: write the board back into the encounter it was loaded from (name kept; the note only changes if one is typed).
+function encUpdate() {
+  var e = encCur();
+  if (!e) return "Load a saved encounter first.";
+  var snap = encSnap();
+  if (!snap.length) return "Nothing to save: the board has no monsters or effects.";
+  e.list = snap;
+  e.lair = !!S.lair;
+  if (ui.encNote.trim()) e.note = ui.encNote.trim();
+  e.saved = new Date().toISOString().slice(0, 10);
+  ui.encNote = "";
+  return "Saved changes to \u201c" + e.name + "\u201d (" + snap.length + " entries).";
+}
+// FB3: remove monsters and effects but keep the party (their levels set the budget for the next encounter). One Undo restores.
+function clearMonsters() {
+  snap("clear monsters");
+  S.list = S.list.filter(function (c) {
+    return c.kind === "pc";
+  });
+  S.list.forEach(function (c) {
+    c.init = null;
+  });
+  S.turnId = null;
+  S.round = 1;
+  S.prevTurn = null;
+  S.envName = S.envNote = "";
+  S.lair = false;
+  S.encCur = null;
+  pruneSel();
+}
 function encLoad(e, add) {
   if (
     !add &&
@@ -838,6 +883,7 @@ function encLoad(e, add) {
     S.envNote = e.note || "";
   }
   if (!add || e.lair) S.lair = !!e.lair;
+  if (!add) S.encCur = e.id;
   pruneSel();
   return (
     (add ? "Added " : "Loaded ") +

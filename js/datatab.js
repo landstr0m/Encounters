@@ -1087,7 +1087,13 @@ function encHTML() {
     '<textarea id="encnote" maxlength="1500" placeholder="Environment and notes (shown above the table when loaded): difficult terrain, dim light, collapsing bridge DC 12 Dex…">' +
     esc(ui.encNote) +
     "</textarea>" +
-    '<div class="row"><button class="add" data-act="encsave">Save current encounter</button></div>' +
+    '<div class="row"><button class="add" data-act="encsave">Save current encounter</button><button data-act="encsaveclr">Save and clear monsters</button></div>' +
+    (encCur()
+      ? '<div class="lib"><span class="grow">On the board: <b>' +
+        esc(encCur().name) +
+        '</b></span><button class="add" data-act="encupd">Save changes</button><button data-act="encupdclr">Save changes and clear</button></div>'
+      : "") +
+    '<div class="row"><button data-act="encclr">Clear monsters (keep players)</button></div>' +
     '<div class="lib"><label><input type="checkbox" id="encroll"' +
     (S.encRoll ? " checked" : "") +
     "><span>Reroll monster initiative when loading</span></label></div>" +

@@ -71,6 +71,7 @@ $("#bar").addEventListener("click", function (e) {
       S.envName = S.envNote = "";
       S.lair = false;
       S.prevTurn = null;
+      S.encCur = null;
       ui.confirmClear = false;
       S.atTable = {};
       ui.sel = {};
@@ -1207,8 +1208,22 @@ dr.addEventListener("click", function (e) {
     S.stat = b.dataset.m;
     S.statC = null;
     S.tab = "stat";
-  } else if (act === "encsave") {
+  } else if (act === "encsave" || act === "encsaveclr") {
+    var before = S.encCur;
     ui.emsg = encSave();
+    if (act === "encsaveclr" && S.encCur && /^Saved/.test(ui.emsg)) {
+      clearMonsters();
+      ui.emsg += " Monsters cleared; players stay.";
+    } else if (!/^Saved/.test(ui.emsg)) S.encCur = before;
+  } else if (act === "encupd" || act === "encupdclr") {
+    ui.emsg = encUpdate();
+    if (act === "encupdclr" && /^Saved/.test(ui.emsg)) {
+      clearMonsters();
+      ui.emsg += " Monsters cleared; players stay.";
+    }
+  } else if (act === "encclr") {
+    clearMonsters();
+    ui.emsg = "Monsters and effects cleared; players stay. Undo brings them back.";
   } else if (act === "encload" || act === "encadd") {
     var en = S.enc[+b.dataset.i];
     if (en) {

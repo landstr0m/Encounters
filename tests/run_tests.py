@@ -1828,6 +1828,29 @@ def namer_and_own_name_where_monsters_are_added(b):
 
 
 @test
+def prep_save_changes_and_clear_monsters(b):
+    """FB3 / FB5: clear monsters but keep the party; save, load, edit and save changes back; save and clear in one tap."""
+    a = App(b, 1024, 768)
+    a.pc("Hero"); a.pc("Sage"); a.mon("mm-goblin-warrior", 2)
+    a.click('[data-act="openadd"]'); a.e("S.tab='data';S.dsec='enc';renderDrawer()")
+    pcs = lambda: a.e("S.list.filter(function(c){return c.kind==='pc'}).length")
+    mons = lambda: a.e("S.list.filter(function(c){return c.kind!=='pc'}).length")
+    a.pg.fill("#encname", "Goblin camp"); a.click('#drawer [data-act="encsaveclr"]')
+    eq((pcs(), mons(), a.e("S.enc.length")), (2, 0, 1), "Save and clear: saved, monsters gone, players stay")
+    a.mon("mm-ogre", 1); a.click('#drawer [data-act="encclr"]')
+    eq((pcs(), mons()), (2, 0), "Clear monsters keeps the party")
+    a.click('[data-act="undo"]'); eq(mons(), 1, "one Undo brings them back")
+    a.click('#drawer [data-act="encclr"]')
+    a.click('#drawer [data-act="encload"][data-i="0"]')
+    check("Goblin camp" in a.pg.inner_text("#drawer") and a.pg.query_selector('#drawer [data-act="encupd"]'), "Save changes offered for the loaded encounter")
+    a.mon("mm-ogre", 1); a.click('#drawer [data-act="encupd"]')
+    eq((a.e("S.enc.length"), a.e("S.enc[0].list.length"), a.e("S.enc[0].name")), (1, 3, "Goblin camp"), "changes overwrite the same encounter")
+    a.click('#drawer [data-act="encupdclr"]'); eq((pcs(), mons()), (2, 0), "Save changes and clear keeps the party")
+    check(not a.pg.query_selector('#drawer [data-act="encupd"]'), "after clearing, nothing is loaded")
+    eq(a.errors, [], "errors:")
+
+
+@test
 def encounter_generator_and_namer(b):
     """Data tab: themed random encounter inside the party's XP budget; adjective names for groups."""
     a = App(b, 1024, 768)
