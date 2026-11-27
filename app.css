@@ -572,6 +572,10 @@ button.danger.armed {
   .num {
     width: 42px;
   }
+  .encon {
+    padding: 6px 0;
+    border-top: 1px solid var(--line);
+  }
   .exr {
     margin: 2px 0 6px;
   }

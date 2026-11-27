@@ -1089,9 +1089,9 @@ function encHTML() {
     "</textarea>" +
     '<div class="row"><button class="add" data-act="encsave">Save current encounter</button><button data-act="encsaveclr">Save and clear monsters</button></div>' +
     (encCur()
-      ? '<div class="lib"><span class="grow">On the board: <b>' +
+      ? '<div class="encon"><div>On the board: <b>' +
         esc(encCur().name) +
-        '</b></span><button class="add" data-act="encupd">Save changes</button><button data-act="encupdclr">Save changes and clear</button></div>'
+        '</b></div><div class="row"><button class="add" data-act="encupd">Save changes</button><button data-act="encupdclr">Save changes and clear</button></div></div>'
       : "") +
     '<div class="row"><button data-act="encclr">Clear monsters (keep players)</button></div>' +
     '<div class="lib"><label><input type="checkbox" id="encroll"' +

@@ -1843,6 +1843,8 @@ def prep_save_changes_and_clear_monsters(b):
     a.click('#drawer [data-act="encclr"]')
     a.click('#drawer [data-act="encload"][data-i="0"]')
     check("Goblin camp" in a.pg.inner_text("#drawer") and a.pg.query_selector('#drawer [data-act="encupd"]'), "Save changes offered for the loaded encounter")
+    t0 = a.pg.query_selector("#drawer .encon > div").bounding_box(); b0 = a.pg.query_selector('#drawer [data-act="encupd"]').bounding_box()
+    check(b0["y"] >= t0["y"] + t0["height"] - 1 and t0["height"] < 40, f"title on one line, buttons below it: {t0} {b0}")
     a.mon("mm-ogre", 1); a.click('#drawer [data-act="encupd"]')
     eq((a.e("S.enc.length"), a.e("S.enc[0].list.length"), a.e("S.enc[0].name")), (1, 3, "Goblin camp"), "changes overwrite the same encounter")
     a.click('#drawer [data-act="encupdclr"]'); eq((pcs(), mons()), (2, 0), "Save changes and clear keeps the party")
