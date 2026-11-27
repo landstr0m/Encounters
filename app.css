@@ -1394,6 +1394,26 @@ div.spl small {
   margin: 0 0 4px;
   font-size: 1.02rem;
 }
+/* folding Data cards: the whole title is the button */
+.dcard.fold h3 {
+  margin: -4px -6px 0;
+}
+.foldh {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+}
+.dcard.fold:not(.on) {
+  padding-bottom: 4px;
+}
 .dcard > p:first-of-type {
   margin-top: 2px;
 }

@@ -138,6 +138,13 @@ After an update, open the app once while online, then close and reopen it to get
 - Phone (≤600 px, or held sideways): two-line rows and an icon toolbar, meant for building encounters on the go. Sideways, the action pad docks on the right. Running combat is best on the iPad or laptop.
 - The initiative strip is hidden until combat starts.
 
+## Finding your way around (27 Nov)
+- **Toolbar:** Next turn, End combat, Undo · **+ Add**, **🛡 Defences**, **📡** (remote session), Table view, **Clear all**. + Add, 🛡 and 📡 open their drawer; tap the same button again to close it.
+- **Drawer tabs:** Add, Stat block, Edit, Spells & Conditions, Data. Tapping the tab that is already open closes the drawer (Stat block first switches to a newly selected creature).
+- **Data → Encounters:** three folding sections, the one used at the table first: **Load encounters** (Clear monsters keeping players, Reroll monster initiative now or on load, saved encounters with Load / Add), **Save encounter** (opens by itself when a loaded encounter is on the board), **Encounter generator**. Tap a title to open or fold it.
+- **Data → Session:** Rest and Table view and player links open; Treasure (opens after End combat), Saving throw record and Combat log folded.
+- **During combat** everything happens on the board: the strip, the turn card and the pad (select creatures). The Data tab is for before and after.
+
 ## Writing added actions and spells (✎ Edit)
 
 Open a creature with ✎, then **+ Add entry** under *Extra actions, spells and traits*. Pick the type (Action, Bonus action, Reaction, Trait), give it a name and write the text the way a 2024 stat block does. The **Reads as** line under the text shows what the app understood while you type: if it says what you meant, the card will work in combat. "Text only" means the app found no attack, save or spell, so **Use** only marks the action as used. Traits are shown as text and have no Use button.

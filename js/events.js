@@ -34,9 +34,13 @@ $("#bar").addEventListener("click", function (e) {
     nextTurn();
     ui.confirmClear = false;
   } else if (a === "openadd") {
-    ui.drawer = true;
-    ui.dmode = "add";
-    if (S.tab === "def") S.tab = "add";
+    if (ui.drawer && ui.dmode === "add" && S.tab === "add")
+      ui.drawer = false; // + Add again closes it
+    else {
+      ui.drawer = true;
+      ui.dmode = "add";
+      if (S.tab === "def") S.tab = "add";
+    }
   } else if (a === "saves") {
     if (ui.drawer && ui.dmode === "def") ui.drawer = false;
     else {
@@ -48,6 +52,13 @@ $("#bar").addEventListener("click", function (e) {
     renderAll();
     return;
   } else if (a === "sessopen") {
+    if (ui.drawer && S.tab === "data" && S.dsec === "sess") {
+      ui.drawer = false; // 📡 again closes it
+      renderAll();
+      return;
+    }
+    ui.dopen = ui.dopen || {};
+    ui.dopen.links = true;
     openData("sess");
     var sb0 = document.querySelector('#drawer [data-act="sesson"]');
     if (sb0) sb0.scrollIntoView();
@@ -1313,6 +1324,17 @@ dr.addEventListener("click", function (e) {
       renderBoard();
     }
   } else if (act === "tab") {
+    if (S.tab === b.dataset.t) {
+      // tapping the open tab closes the drawer (27 Nov); Stat block first follows a new selection if there is one
+      var was = S.stat + "|" + S.statC;
+      if (S.tab === "stat") statPick();
+      if (S.tab !== "stat" || S.stat + "|" + S.statC === was) {
+        ui.drawer = false;
+        save();
+        renderAll();
+        return;
+      }
+    }
     S.tab = b.dataset.t;
     if (S.tab === "stat") statPick();
     ui.msg = ui.emsg = "";
@@ -1335,6 +1357,14 @@ dr.addEventListener("click", function (e) {
   } else if (act === "sub") {
     S.sub = b.dataset.s;
     ui.msg = "";
+  } else if (act === "dfold") {
+    ui.dopen = ui.dopen || {};
+    ui.dopen[b.dataset.k] = !dopen(b.dataset.k);
+  } else if (act === "reinit") {
+    var nr = rerollMonInit();
+    ui.emsg = nr
+      ? "New initiative for " + nr + " monster" + (nr > 1 ? "s" : "") + " (groups share one roll)."
+      : "No monsters on the board.";
   } else if (act === "dsec") {
     S.dsec = b.dataset.s;
     ui.msg = ui.emsg = "";

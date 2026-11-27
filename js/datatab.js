@@ -1066,11 +1066,19 @@ function encHTML() {
         esc(encCur().name) +
         '</b></div><div class="row"><button class="add" data-act="encupd">Save changes</button><button data-act="encupdclr">Save changes and clear</button></div></div>'
       : "") +
-    '<div class="row"><button data-act="encclr">Clear monsters (keep players)</button></div>' +
+    '<div class="msg">' +
+    esc(ui.emsg || "") +
+    "</div>"
+  );
+}
+// Load encounters (top of Data > Encounters): clear the board, reroll initiative, and the saved encounters
+function encLoadHTML() {
+  return (
+    '<div class="row"><button data-act="encclr">Clear monsters (keep players)</button><button data-act="reinit">Reroll monster initiative now</button></div>' +
     '<div class="lib"><label><input type="checkbox" id="encroll"' +
     (S.encRoll ? " checked" : "") +
     "><span>Reroll monster initiative when loading</span></label></div>" +
-    (S.enc.length ? "" : '<p class="muted">No saved encounters yet.</p>') +
+    (S.enc.length ? "" : '<p class="muted">No saved encounters yet. Build one on the board, then use Save encounter below.</p>') +
     S.enc
       .map(function (e, i) {
         var mon = e.list.filter(function (c) {
@@ -1104,7 +1112,7 @@ function encHTML() {
           esc(e.name) +
           '">×</button></div>' +
           '<div class="meta">' +
-          esc(sum) +
+          esc(sum || "empty") +
           " · saved " +
           esc(e.saved || "") +
           "</div>" +
@@ -1142,41 +1150,85 @@ function openData(sec) {
   S.dsec = sec;
   renderDrawer();
 }
+// A Data card that folds: tap the title to open or close it (open state in ui.dopen, defaults in DOPEN; 27 Nov).
+var DOPEN = { load: true, save: false, gen: false, rest: true, last: true, loot: false, links: true, svrec: false, log: false };
+function dopen(k) {
+  ui.dopen = ui.dopen || {};
+  if (k === "save" && encCur() && ui.dopen.save == null) return true; // an encounter loaded on the board: Save changes is the next step
+  if (k === "loot" && S.loot && ui.dopen.loot == null) return true; // End combat filled in the treasure
+  return ui.dopen[k] != null ? ui.dopen[k] : !!DOPEN[k];
+}
+function dfold(k, title, hint, body) {
+  var on = dopen(k);
+  return (
+    '<section class="dcard fold' +
+    (on ? " on" : "") +
+    '" data-k="' +
+    k +
+    '"><h3><button class="foldh" data-act="dfold" data-k="' +
+    k +
+    '" aria-expanded="' +
+    on +
+    '">' +
+    title +
+    '<span class="fi" aria-hidden="true">' +
+    (on ? "\u25be" : "\u25b8") +
+    "</span></button></h3>" +
+    (on ? (hint ? '<p class="muted">' + hint + "</p>" : "") + body : "") +
+    "</section>"
+  );
+}
 function dcard(title, hint, body) {
   return '<section class="dcard"><h3>' + title + "</h3>" + (hint ? '<p class="muted">' + hint + "</p>" : "") + body + "</section>";
 }
 function dataEncHTML() {
   return (
-    dcard("Encounter generator", "Random monsters that fit the XP budget of the party in the tracker (2024 rules).", genHTML()) +
-    dcard(
-      "Prepared encounters",
-      "Build an encounter in the tracker (monsters, ✎ edits, groups, lair actions or hazards as Effects), then save it here with notes on terrain, light, weather or tactics. <b>Load</b> keeps your players and replaces the monsters; <b>Add</b> brings them in as reinforcements.",
+    dfold(
+      "load",
+      "Load encounters",
+      "<b>Load</b> keeps your players and replaces the monsters; <b>Add</b> brings them in as reinforcements.",
+      encLoadHTML(),
+    ) +
+    dfold(
+      "save",
+      "Save encounter",
+      "Build an encounter in the tracker (monsters, ✎ edits, groups, lair actions or hazards as Effects), then save it with notes on terrain, light, weather or tactics.",
       encHTML(),
-    )
+    ) +
+    dfold("gen", "Encounter generator", "Random monsters that fit the XP budget of the party in the tracker (2024 rules).", genHTML())
   );
 }
 function dataSessHTML() {
   var nl = (S.logs || []).length;
   return (
-    (S.endSum ? dcard("Last combat", "", endHTML()) : "") +
-    dcard(
+    (S.endSum ? dfold("last", "Last combat", "", endHTML()) : "") +
+    dfold(
+      "rest",
       "Rest",
       "A rest restores what it can (long: all HP and spell slots; short: pact slots) and lets players heal and restore spell slots on their links until you end it; then their permissions go back to your settings.",
       restHTML(),
     ) +
-    dcard("Treasure", "Enter a value in GP (End combat fills it in), build it, and post each player’s share to Discord.", lootHTML()) +
-    dcard(
+    dfold(
+      "loot",
+      "Treasure",
+      "Enter a value in GP (End combat fills it in), build it, and post each player’s share to Discord.",
+      lootHTML(),
+    ) +
+    dfold(
+      "links",
       "Table view and player links",
       "",
       '<p><b>This device</b>: a read-only player view in a second window that follows this one live.</p><div class="row"><button data-act="tablewin">Open table window</button></div>' +
         sessHTML(),
     ) +
-    dcard(
+    dfold(
+      "svrec",
       "Saving throw record",
       "Each player's answered save requests (last 20 shown as bars: height = total, green passed, red failed, grey not known). Hover a bar for the roll.",
       saveRecordHTML(),
     ) +
-    dcard(
+    dfold(
+      "log",
       "Combat log",
       "Every attack, spell, damage and status applied during combat, per encounter (" + nl + " saved, last 20 kept).",
       '<div class="row"><button data-act="logdl"' +

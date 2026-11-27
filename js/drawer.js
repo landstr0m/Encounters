@@ -870,6 +870,27 @@ function clearMonsters() {
   S.encCur = null;
   pruneSel();
 }
+// New initiative for every monster on the board (a group shares one roll), as loading with "Reroll" does
+function rerollMonInit() {
+  var roll = {},
+    n = 0;
+  snap("reroll initiative");
+  S.list.forEach(function (c) {
+    if (c.kind !== "mon") return;
+    var m = MON.find(function (x) {
+      return x.id === c.monId;
+    });
+    if (!m) return;
+    var r = d(20) + mod(+m.abil[1]);
+    if (c.grp) {
+      if (roll[c.grp] == null) roll[c.grp] = r;
+      r = roll[c.grp];
+    }
+    c.init = r;
+    n++;
+  });
+  return n;
+}
 function encLoad(e, add) {
   if (
     !add &&

@@ -37,7 +37,7 @@ function renderBar() {
     '<button class="danger dmonly' +
     (ui.confirmClear ? " armed" : "") +
     '" data-act="clear" aria-label="Clear">' +
-    (ui.confirmClear ? "Tap again to clear all" : '<span class="ic">🗑</span><span class="tx"> Clear</span>') +
+    (ui.confirmClear ? "Tap again to clear all" : '<span class="ic">🗑</span><span class="tx"> Clear all</span>') +
     "</button>";
   document.body.classList.toggle("idle", !started);
 }

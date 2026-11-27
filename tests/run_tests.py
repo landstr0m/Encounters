@@ -89,6 +89,10 @@ class App:
             self.pg.wait_for_function("() => window.STARTED === true", timeout=15000)
         except Exception:
             raise AppDidNotLoad("the app did not start: " + ("; ".join(self.errors[:3]) or "no error reported"))
+        # Data cards fold (27 Nov); tests look for controls inside them, so start with every card open.
+        # folding_data_cards checks the real defaults.
+        if not csp:
+            self.pg.evaluate("() => { ui.dopen = {load:1,save:1,gen:1,rest:1,last:1,loot:1,links:1,svrec:1,log:1}; }")
 
     def e(self, code):
         return self.pg.evaluate("c => window.__e(c)", code)
@@ -502,7 +506,7 @@ def corrupt_storage_recovers(b):
     a.e("ui.drawer=true;renderAll()")
     eq(a.errors, [], "no errors with wrong-shaped storage:")
     eq(a.j("[S.list.length,S.list[0].id,S.list[0].name,S.list[0].max,S.enc,S.lib,S.next]"), [1, 3, "7", 9, [], [], 4], "state repaired")
-    check(a.pg.is_visible('[data-act="gengo"]'), "an unknown Data section falls back to Encounters")
+    check(a.pg.is_visible('[data-act="dfold"][data-k="load"]'), "an unknown Data section falls back to Encounters")
 
 
 @test
@@ -2265,6 +2269,31 @@ def ac_reset_to_sheet(b):
 
 
 @test
+def folding_data_cards(b):
+    """Navigation (27 Nov): Data cards fold with sensible defaults; tapping the open tab or + Add again closes the drawer."""
+    a = App(b)
+    a.e("ui.dopen={}")  # the real defaults
+    a.click('[data-act="openadd"]'); a.click('[data-act="tab"][data-t="data"]'); a.click('.dsub [data-s="enc"]')
+    eq([x.get_attribute("data-k") for x in a.pg.query_selector_all("#drawer .dcard.fold.on")], ["load"], "Encounters: only Load encounters open")
+    check(a.pg.query_selector('#drawer [data-act="encclr"]') and a.pg.query_selector('#drawer [data-act="reinit"]'), "Clear monsters and Reroll in Load encounters")
+    check(not a.pg.query_selector('#drawer [data-act="gengo"]'), "generator folded")
+    a.click('#drawer [data-act="dfold"][data-k="gen"]'); check(a.pg.query_selector('#drawer [data-act="gengo"]'), "tap the title to open it")
+    a.click('#drawer [data-act="dfold"][data-k="gen"]'); check(not a.pg.query_selector('#drawer [data-act="gengo"]'), "and again to close it")
+    a.mon("mm-goblin-warrior", 2); a.e("S.list.forEach(function(c){c.init=0});renderAll()")
+    a.click('#drawer [data-act="reinit"]'); check(a.e("S.list.every(function(c){return c.init!==0})"), "Reroll monster initiative now")
+    a.click('.dsub [data-s="sess"]')
+    eq([x.get_attribute("data-k") for x in a.pg.query_selector_all("#drawer .dcard.fold.on")], ["rest", "links"], "Session: Rest and links open, the rest folded")
+    a.click('[data-act="tab"][data-t="data"]'); check(not a.e("ui.drawer"), "tapping the open Data tab closes the drawer")
+    a.click('[data-act="openadd"]'); a.e("S.tab='add';renderDrawer()")
+    a.e("document.querySelector('#bar [data-act=openadd],[data-act=openadd]').click()")  # the drawer can cover the toolbar
+    check(not a.e("ui.drawer"), "+ Add again closes it")
+    a.click('[data-act="openadd"]'); a.click('#drawer [data-act="tab"][data-t="add"]')
+    check(not a.e("ui.drawer"), "tapping the open Add tab closes it too")
+    check("Clear all" in a.pg.inner_text('[data-act="clear"]'), "toolbar Clear says Clear all")
+    eq(a.errors, [], "errors:")
+
+
+@test
 def encounter_generator_and_namer(b):
     """Data tab: themed random encounter inside the party's XP budget; adjective names for groups."""
     a = App(b, 1024, 768)
@@ -2380,14 +2409,14 @@ def data_tab_sections(b):
     a = App(b); a.pc("Aer")
     a.click('[data-act="openadd"]'); a.click('[data-act="tab"][data-t="data"]')
     eq(a.pg.locator('.dsub button').all_inner_texts(), ["Encounters", "Session", "Sources", "Backup"], "section buttons")
-    want = {"enc": (["Encounter generator", "Prepared encounters"], ["gengo", "encsave"]),
+    want = {"enc": (["Load encounters", "Save encounter", "Encounter generator"], ["gengo", "encsave"]),
             "sess": (["Rest", "Treasure", "Table view and player links", "Saving throw record", "Combat log"], ["rest", "lootgo", "tablewin", "sesson", "logdl"]),
             "src": (["Characters", "Your files", "Rules edition", "Loaded now"], ["kanka", "ddb", "addmonfile"]),
             "bak": (["Backup file"], ["export", "import"])}
     every = [x for v in want.values() for x in v[1]]
     for sec, (titles, acts) in want.items():
         a.click(f'.dsub [data-s="{sec}"]')
-        eq(a.pg.locator('.dcard h3').all_inner_texts(), titles, f"{sec}: cards")
+        eq([t.strip(" \n\u25be\u25b8") for t in a.pg.locator('.dcard h3').all_inner_texts()], titles, f"{sec}: cards")
         shown = [x for x in every if a.pg.query_selector(f'#drawer [data-act="{x}"]')]
         eq(shown, acts, f"{sec}: only its own controls")
         eq(a.pg.get_attribute(f'.dsub [data-s="{sec}"]', "aria-selected"), "true", "selected section marked")
@@ -2396,7 +2425,7 @@ def data_tab_sections(b):
     a.e("ui.drawer=false;S.dsec='bak';renderAll();openData('sess')")
     check(a.pg.is_visible('#drawer [data-act="sesson"]'), "openData jumps to a section (used by the remote-session toolbar button)")
     a.e("S.endSum={xp:50,each:50,pn:1,n:1,fled:0};renderDrawer()")
-    eq(a.pg.locator('.dcard h3').first.inner_text(), "Last combat", "the last combat card leads the Session section when there is one")
+    eq(a.pg.locator('.dcard h3').first.inner_text().strip(" \n\u25be\u25b8"), "Last combat", "the last combat card leads the Session section when there is one")
     check(not a.errors, a.errors)
 
 
