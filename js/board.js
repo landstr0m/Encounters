@@ -41,7 +41,7 @@ function renderTurn() {
       : null;
   var chips = c.conds
     .map(function (x) {
-      return '<button class="chip" data-act="cond" data-c="' + esc(x) + '" title="Remove ' + esc(nm(x)) + '">' + esc(nm(x)) + " ×</button>";
+      return chipHTML(x, "");
     })
     .join("");
   var h =
@@ -492,6 +492,40 @@ function offHTML(c) {
 }
 var SHIELD =
   '<svg viewBox="0 0 40 46" aria-hidden="true"><path d="M20 3 L34.6 8.2 C35.2 8.4 35.5 8.9 35.5 9.5 V21.5 C35.5 31.2 28.9 38.9 20 42.8 C11.1 38.9 4.5 31.2 4.5 21.5 V9.5 C4.5 8.9 4.8 8.4 5.4 8.2 Z"/></svg>';
+// A status chip in two parts: the name opens its rules (condition or spell, when the reference has it) and × removes it.
+function chipRef(x) {
+  if (!REF || REF.loading || !REF.spells) return CONDS.indexOf(x) >= 0 ? x : null;
+  if (REF.conditions && REF.conditions[x]) return x;
+  var n = nm(x);
+  return REF.spells.some(function (z) {
+    return z.n === n;
+  })
+    ? n
+    : null;
+}
+function chipHTML(x, extra) {
+  var r = chipRef(x),
+    lab = esc(nm(x)) + extra;
+  return (
+    '<span class="chipw">' +
+    (r && !RO
+      ? '<button class="chip chn" data-act="spl" data-n="' +
+        esc(r) +
+        '" title="' +
+        esc(FX[x] || x) +
+        ' (tap for the rules)">' +
+        lab +
+        "</button>"
+      : '<span class="chip chn" title="' + esc(FX[x] || x) + '">' + lab + "</span>") +
+    '<button class="chip chx" data-act="cond" data-c="' +
+    esc(x) +
+    '" title="Remove ' +
+    esc(nm(x)) +
+    '" aria-label="Remove ' +
+    esc(nm(x)) +
+    '">×</button></span>'
+  );
+}
 // One creature row in the main table: initiative box, name and statuses, AC shield, HP bar, edit and stat-block buttons.
 function rowHTML(c) {
   var pct = c.max ? Math.max(0, Math.min(100, (c.hp / c.max) * 100)) : 0;
@@ -501,18 +535,12 @@ function rowHTML(c) {
   var chips = c.conds
     .map(function (x) {
       var k = c.cc && c.cc[x] != null ? findC(c.cc[x]) : null;
-      return (
-        '<button class="chip" data-act="cond" data-c="' +
-        esc(x) +
-        '" title="' +
-        esc(FX[x] || x) +
-        ' (tap to remove)">' +
-        esc(nm(x)) +
+      return chipHTML(
+        x,
         (k && k.id !== c.id ? " <small>(" + esc(k.name) + ")</small>" : "") +
-        (x === "Grappled" && c.gb != null && findC(c.gb)
-          ? " <small>(" + (c.gdc ? "escape DC " + c.gdc + ", " : "") + esc(findC(c.gb).name) + ")</small>"
-          : "") +
-        " ×</button>"
+          (x === "Grappled" && c.gb != null && findC(c.gb)
+            ? " <small>(" + (c.gdc ? "escape DC " + c.gdc + ", " : "") + esc(findC(c.gb).name) + ")</small>"
+            : ""),
       );
     })
     .join("");

@@ -376,6 +376,13 @@ $("#tbl").addEventListener("click", function (e) {
   if (e.target.closest("input")) return;
   var b = e.target.closest("[data-act]");
   var act = b ? b.dataset.act : null;
+  if (act === "spl") {
+    // a status chip's name: open its rules in the drawer (× next to it still removes the status)
+    openSpell(b.dataset.n);
+    save();
+    renderDrawer();
+    return;
+  }
   if (act === "start") {
     if (!ui.drawer) ui.dmode = "add";
     ui.drawer = true;

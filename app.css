@@ -1893,6 +1893,23 @@ tr.dead button {
   font-size: 0.8rem;
   font-weight: 600;
 }
+.chipw {
+  display: inline-flex;
+  align-items: stretch;
+}
+.chipw .chn {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--accent);
+  border-right: 0;
+  border-radius: 999px 0 0 999px;
+  padding: 0 5px 0 9px;
+}
+.chipw .chx {
+  border: 1px solid var(--accent);
+  border-radius: 0 999px 999px 0;
+  padding: 0 9px 0 5px;
+}
 .hpnum {
   display: flex;
   align-items: baseline;

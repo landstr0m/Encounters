@@ -1980,6 +1980,27 @@ def flavour_lists_are_large_and_do_not_repeat(b):
 
 
 @test
+def status_chip_opens_rules(b):
+    """A status chip's name opens the rule (condition or spell); × still removes the status."""
+    a = App(b)
+    g = a.mon("mm-goblin-warrior")[0]
+    a.e(f"refLoad();findC({g}).conds=['Blessed','Prone','Raging'];")
+    a.pg.wait_for_function("() => window.__e('REF && !REF.loading && REF.spells.length > 0')")
+    a.e("renderBoard()")
+    row = f'#tbl tr[data-id="{g}"]'
+    a.click(f'{row} [data-act="spl"][data-n="Bless"]')
+    eq((a.e("S.tab"), a.e("ui.ref")), ("ref", "Bless"), "Bless chip opens the Bless spell")
+    check("Bless" in a.pg.inner_text("#drawer"), "spell text shown")
+    a.click(f'{row} [data-act="spl"][data-n="Prone"]'); eq(a.e("ui.ref"), "Prone", "Prone chip opens the condition")
+    check(not a.pg.query_selector(f'{row} [data-act="spl"][data-n="Rage"]'), "a class feature without an entry is plain text")
+    a.click(f'{row} [data-act="cond"][data-c="Blessed"]')
+    eq(a.j(f"findC({g}).conds"), ["Prone", "Raging"], "× removes the status")
+    a.e(f"S.list.forEach(function(c){{c.init=20}});S.turnId={g};ui.cardOpen=true;renderBoard()")
+    a.click('#turn [data-act="spl"][data-n="Prone"]'); eq(a.e("ui.ref"), "Prone", "turn card chips open rules too")
+    eq(a.errors, [], "errors:")
+
+
+@test
 def encounter_generator_and_namer(b):
     """Data tab: themed random encounter inside the party's XP budget; adjective names for groups."""
     a = App(b, 1024, 768)
