@@ -59,6 +59,7 @@ After an update, open the app once while online, then close and reopen it to get
 
 **Statuses and saves**
 - The status menu has three parts: the 15 conditions, **General** statuses for any creature (Dodging, Disengaged, Readied, Help, half / three-quarters / total cover, Burning), then **spells and effects** (Bless, Haste, Mage Armor, Hex, Rage…) with rule text. Spells and features are shown by their own names. AC, speed, save and resistance changes apply automatically (Mage Armor: base AC 13 + Dex). Paralyzed, Stunned etc. add Incapacitated.
+- **Status chips** have two halves: tap the **name** to read the rule (conditions and spells), tap **×** to remove the status. Class features such as Rage have no rule entry and show as plain text.
 - Spells that impose one condition (Hold Person, Charm Person, Web, Color Spray, Invisibility…) add that condition too, linked to the spell: when the spell ends (concentration lost, expiry, or tapping its chip) the condition goes with it. A condition the creature already had stays.
 - For spells aimed at specific creatures (Hold Person, Hypnotic Pattern, Slow, Faerie Fire, Bane, Banishment, Dominate…), when the last affected creature is free the app asks whether to end the caster's concentration (**End** / **Keep**). Area spells (Web, Spirit Guardians…) and Hex / Hunter's Mark never ask.
 - Spells that creatures in the encounter can cast (monster Spellcasting, D&D Beyond spell lists) are listed first; search finds the rest.
@@ -148,14 +149,14 @@ Open a creature with ✎, then **+ Add entry** under *Extra actions, spells and 
 | Condition on a hit | `Grasping Claw` | `Melee Attack Roll: +5, reach 5 ft. Hit: 1d6+3 Slashing damage, and the target has the Grappled condition (escape DC 13).` |
 | Limited uses | `Healing Draught (1/Day)` | free text, or an attack or save as above |
 | Spell list | `Spellcasting` | `The goblin casts one of the following spells (spell save DC 12, +4 to hit with spell attacks): At Will: Fire Bolt 1/Day Each: Hold Person, Fireball (level 3 version)` |
-| One spell | `Hold Person (1/Day)` | `The goblin casts Hold Person.` |
+| One spell | `Hold Person (1/Day)` | `The goblin casts Hold Person (spell save DC 12).` |
 
 **Rules the reader follows**
 - **Limits go in the name:** `(Recharge 5-6)`, `(Recharge after a Long Rest)`, `(2/Day)`. For monsters, /Day means per encounter: the count resets when combat starts.
 - **Forgiven slips:** `+4 to hit` instead of `Melee Attack Roll: +4`, dice without the average (`1d8+2`), lower-case damage types, and a missing word "damage" after a damage type.
 - **Spell list:** the name must start with `Spellcasting`; the DC and attack bonus must use the words `spell save DC 12` and `+4 to hit with spell attacks`; groups are `At Will:`, `1/Day:`, `2/Day Each:` with spells separated by commas; `(level 3 version)` after a spell casts it at that level.
-- **One spell as its own action:** write `casts <Spell>.` with nothing in brackets after the spell name except `(level N version)`; `casts Hold Person (spell save DC 12).` is not read as a spell. Its DC comes from the creature's own Spellcasting entry, so a creature without one gets no DC: use a spell list instead, even for one spell.
-- **Spell names must match the reference** (SRD 5.2 or 5.1 by the edition switch, plus spells from your files). A misspelt spell still shows as a spell, but in combat its button only marks it as used. The Reads as line does not list the spells yet, so check the spelling.
+- **One spell as its own action:** write `casts <Spell>.`, optionally with its own DC: `casts Hold Person (spell save DC 12).` Without one it uses the DC of the creature's Spellcasting entry; the Reads as line says which, or tells you to add one.
+- **Spell names must match the reference** (SRD 5.2 or 5.1 by the edition switch, plus spells from your files). The Reads as line lists the spells it found and marks the rest "not found: … (check the spelling)"; a spell that is not found only marks itself used in combat.
 - **Hide the stat block's actions** (tick box in ✎) when the added entries replace them, for example a different weapon set; **Copy extras to the other …** gives the same entries to every creature of that type.
 
 ## Morale, tactics, quirks and random effects
@@ -209,7 +210,7 @@ Most morale lines end a fight early (flee, yield, bargain). "Fights to the end" 
 **Data → Session → Start session** gives you links to send to other devices (Copy, or *Copy all links* for one Discord message):
 - 📡 in the toolbar (shown while a session runs; green border = live) jumps straight to these settings.
 - **Table (view only):** the initiative strip, who is up and who is next, and the table line (saves to roll, damage to write down). Put it on a second iPad, a TV or players' phones.
-- **One link per player:** the same view plus that player's own card. Under **Players may change**, tick HP, AC, Initiative or Conditions to let players set those for their own character; untick to close it again. Each change shows as a 📱 note on your screen and in the combat log, and does not replace your Undo.
+- **One link per player:** the same view plus that player's own card. Under **Players may change**, tick HP, AC, Initiative or Conditions to let players set those for their own character; untick to close it again. With HP ticked, players get **Damage**, **Heal**, **Set HP** and **Temp HP** (sets their temp HP to the number, since temp HP don't stack; 0 clears it). Each change shows as a 📱 note on your screen and in the combat log, and does not replace your Undo.
 - Links stay the same between sessions (players can bookmark theirs) until you press **New links**.
 - Your device stays in charge and keeps working without internet; other devices catch up when the connection returns and show a warning if they hear nothing for a minute.
 - Other devices only receive what the table view shows: names, turn order, conditions, player HP/AC, and for monsters only healthy / bloodied / down. No monster HP numbers, stat blocks, notes or hidden effects are sent.

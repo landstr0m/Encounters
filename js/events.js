@@ -1540,7 +1540,7 @@ dr.addEventListener("input", function (e) {
     var xc = findC(S.edit),
       xx = xc && (xc.x || [])[+t.dataset.i],
       xr = document.getElementById("exr" + t.dataset.i);
-    if (xx && xr) xr.textContent = exReads(Object.assign({}, xx, t.dataset.ex === "n" ? { n: t.value } : { d: t.value }));
+    if (xx && xr) xr.textContent = exReads(Object.assign({}, xx, t.dataset.ex === "n" ? { n: t.value } : { d: t.value }), xc);
   } else if (t.id === "search") {
     ui.q = t.value;
     $("#results").innerHTML = resultsHTML();

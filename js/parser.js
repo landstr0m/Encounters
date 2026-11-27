@@ -222,10 +222,15 @@ function parseAct(name, text, sec, others) {
     if (!p.dmg.length && !p.conds.length) p.textOnly = true;
     return p;
   }
-  var cs = t.match(/\bcasts ([A-Z][A-Za-z’' ]+?)(?: \(level \d+ version\))?(?:,| on | in | or |\.| requiring| using|$)/);
+  var cs = t.match(/\bcasts ([A-Z][A-Za-z’' ]+?)(?: \(level \d+ version\))?(?:,| on | in | or |\.| requiring| using| \((?=[^)]*DC)|$)/);
   if (cs) {
     p.kind = "cast";
     p.cast = [cs[1].trim()];
+    // its own DC / spell attack bonus, e.g. "casts Hold Person (spell save DC 12)." (added actions; otherwise from Spellcasting)
+    var cdc = t.match(/spell save DC (\d+)/i),
+      cat = t.match(/([+−-]\d+) to hit with spell attacks/);
+    if (cdc) p.dc = +cdc[1];
+    if (cat) p.sat = +cat[1].replace("−", "-");
     var or = t.match(/\bcasts [A-Z][A-Za-z’' ]+? or ([A-Z][A-Za-z’' ]+?)(?: in |,|\.| requiring)/);
     if (or) p.cast.push(or[1].trim());
   }
@@ -401,7 +406,18 @@ function monFor(c) {
   return o;
 }
 // "Reads as" line under an added action in ✎: what the app understood, so a typo shows before combat.
-function exReads(x) {
+// Spell names in an added action, checked against the reference: "Fire Bolt, Hold Person · not found: Hexx (check the spelling)"
+function exSpells(L) {
+  if (!REF || REF.loading || !REF.spells || !REF.spells.length) return L.join(", ") + " (spell list still loading)";
+  var ok = [],
+    bad = [];
+  L.forEach(function (n) {
+    (spRef(n.replace(/\s*\(.*$/, "").trim()) ? ok : bad).push(n);
+  });
+  return (ok.length ? ok.join(", ") : "none found") + (bad.length ? " \u00b7 not found: " + bad.join(", ") + " (check the spelling)" : "");
+}
+// c (optional): the creature being edited, to tell where a single spell's DC comes from.
+function exReads(x, c) {
   if (!x || x.t === "t") return "";
   if (!x.n && !x.d) return "";
   var p = parseAct(x.n || "Extra", exNorm(x.d), x.t),
@@ -435,7 +451,39 @@ function exReads(x) {
       (p.succ === "half" ? " · Success: half" : "") +
       lim
     );
-  if (p.kind === "cast" || p.kind === "spell") return "Spell" + lim;
+  var dcs = function (o) {
+    return o.dc || o.sat != null
+      ? " (" + [o.dc ? "DC " + o.dc : "", o.sat != null ? sgn(o.sat) + " to hit" : ""].filter(Boolean).join(", ") + ")"
+      : "";
+  };
+  if (p.kind === "spell") {
+    var all = [];
+    p.spells.forEach(function (g) {
+      all = all.concat(g.list);
+    });
+    return (
+      "Spellcasting" +
+      dcs(p) +
+      ": " +
+      (all.length ? exSpells(all) : 'no spells found: list them after "At Will:" or "1/Day Each:"') +
+      (p.dc ? "" : ' · no DC: add "spell save DC 12"')
+    );
+  }
+  if (p.kind === "cast") {
+    var sc =
+      !p.dc &&
+      c &&
+      monFor(c) &&
+      actsOf(monFor(c)).find(function (o) {
+        return o.kind === "spell" && o.dc;
+      });
+    return (
+      "Casts " +
+      exSpells(p.cast) +
+      (p.dc ? dcs(p) : sc ? " (DC " + sc.dc + " from its Spellcasting entry)" : ' · no DC: add "(spell save DC 12)" after the spell name') +
+      lim
+    );
+  }
   if (p.kind === "multi") return "Multiattack";
   return (
     "Text only: Use marks it as used" +

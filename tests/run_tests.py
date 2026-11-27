@@ -2001,6 +2001,29 @@ def status_chip_opens_rules(b):
 
 
 @test
+def added_spells_read_and_cast(b):
+    """Reads as lists the spells it found and flags unknown ones; a single cast can carry its own DC, or use the Spellcasting entry's."""
+    a = App(b)
+    g = a.mon("mm-goblin-warrior")[0]
+    a.e("refLoad()"); a.pg.wait_for_function("() => window.__e('REF && !REF.loading && REF.spells.length > 0')")
+    sc = "The goblin casts one of the following spells (spell save DC 12, +4 to hit with spell attacks): At Will: Fire Bolt 1/Day Each: Hold Person, Hexx"
+    eq(a.e(f"exReads({{t:'a',n:'Spellcasting',d:{json.dumps(sc)}}})"),
+       "Spellcasting (DC 12, +4 to hit): Fire Bolt, Hold Person · not found: Hexx (check the spelling)", "spell list read, typo flagged")
+    eq(a.e("exReads({t:'a',n:'Hold Person (1/Day)',d:'The goblin casts Hold Person (spell save DC 13).'})"),
+       "Casts Hold Person (DC 13) · 1/Day", "single spell with its own DC")
+    check("no DC" in a.e("exReads({t:'a',n:'Hold Person',d:'The goblin casts Hold Person.'})"), "single spell without any DC says how to add one")
+    a.e(f"findC({g}).x=[{{t:'a',n:'Spellcasting',d:{json.dumps(sc)}}},{{t:'a',n:'Hold Person (1/Day)',d:'The goblin casts Hold Person.'}}]")
+    eq(a.e(f"exReads(findC({g}).x[1],findC({g}))"), "Casts Hold Person (DC 12 from its Spellcasting entry) · 1/Day", "DC taken from the creature's Spellcasting entry")
+    # own DC is used when cast in combat
+    a.e(f"findC({g}).x=[{{t:'a',n:'Hold Person (1/Day)',d:'The goblin casts Hold Person (spell save DC 13).'}}]")
+    a.e(f"S.list.forEach(function(c){{c.init=20}});S.turnId={g};ui.cardOpen=true;renderBoard()")
+    k = a.e(f"actsOf(monFor(findC({g}))).find(function(p){{return p.n==='Hold Person'}}).key")
+    a.click(f'#turn [data-act="use"][data-i="{k}"]')
+    eq(a.e("ui.act && ui.act.d && ui.act.d.save && ui.act.d.save.dc"), 13, "cast uses its own DC 13")
+    eq(a.errors, [], "errors:")
+
+
+@test
 def encounter_generator_and_namer(b):
     """Data tab: themed random encounter inside the party's XP budget; adjective names for groups."""
     a = App(b, 1024, 768)

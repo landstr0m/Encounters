@@ -280,7 +280,7 @@ function editHTML() {
         '" rows="2" maxlength="1000" placeholder="e.g. Ranged Attack Roll: +4, range 150/600 ft. Hit: 1d8+2 Piercing. Or: Dexterity Saving Throw: DC 13. Failure: 2d6 Fire damage. Success: Half damage. Add (Recharge 5-6) or (1/Day) to the name.">' +
         esc(x.d || "") +
         "</textarea>" +
-        (x.t === "t" ? "" : '<div class="exr meta" id="exr' + i + '">' + esc(exReads(x)) + "</div>") +
+        (x.t === "t" ? "" : '<div class="exr meta" id="exr' + i + '">' + esc(exReads(x, c)) + "</div>") +
         "</div>"
       );
     }).join("") +
