@@ -2,6 +2,12 @@
 
 Newest first. Run `python tests/run_tests.py` after every change (see the README).
 
+## 2026-11-27 — Kanka player update failed
+
+| # | Finding | Cause | Fix / status |
+|---|---------|-------|--------------|
+| W2 | "Update players from Kanka" (run 45986443854) failed at the push step; its players.json, dndbeyond.json and kanka_levels.md changes were not saved | "Update players from D&D Beyond" was started 14 s later, finished first (14 s vs about 3 min) and pushed to main, so the Kanka run's push was rejected as out of date. Both workflows write dndbeyond.json | Both workflows share the concurrency group `player-data`, so a second run waits for the first and checks out the newer main. Re-run the Kanka workflow once to get the missed update |
+
 ## 2026-11-14 — Tests workflow did not start
 
 | # | Finding | Cause | Fix / status |

@@ -6,6 +6,12 @@ on:
 permissions:
   contents: write
 
+# Both player workflows write dndbeyond.json and push to main: queue them so one
+# never pushes on top of the other (bug W2).
+concurrency:
+  group: player-data
+  cancel-in-progress: false
+
 jobs:
   pull:
     runs-on: ubuntu-latest
