@@ -192,8 +192,12 @@ function netReq(m) {
     f = m.f,
     E = Z.edit,
     msg = "";
-  if ((f === "dmg" || f === "heal" || f === "hp") && E.hp && v >= 0 && v <= 999) {
-    if (f === "dmg") {
+  if ((f === "dmg" || f === "heal" || f === "hp" || f === "temp") && E.hp && v >= 0 && v <= 999) {
+    if (f === "temp") {
+      // temp HP don't stack: the player sets the number they keep (0 clears it)
+      c.temp = v;
+      msg = v ? "set temp HP to " + v : "cleared temp HP";
+    } else if (f === "dmg") {
       dmg(c, v);
       msg = "took " + v + " damage";
     } else if (f === "heal") {
@@ -392,7 +396,7 @@ function renderMe() {
       if (f !== "cond" && (v === "" || v == null || isNaN(+v))) return;
       NET.send({ t: "req", p: ME.p, k: ME.k, f: f, v: f === "cond" ? v : +v });
       b.disabled = true;
-      if (f === "dmg" || f === "heal") ui.meAmt = "";
+      if (f === "dmg" || f === "heal" || f === "temp") ui.meAmt = "";
       renderMe();
     });
     el.addEventListener("input", function (e) {
@@ -431,7 +435,7 @@ function renderMe() {
       (E.hp
         ? '<div class="mer"><input data-in="amt" type="number" inputmode="numeric" min="0" max="999" placeholder="Amount" value="' +
           esc(ui.meAmt || "") +
-          '" aria-label="Amount"><button data-f="dmg" data-i="amt">Damage</button><button data-f="heal" data-i="amt">Heal</button><button data-f="hp" data-i="amt">Set HP</button></div>'
+          '" aria-label="Amount"><button data-f="dmg" data-i="amt">Damage</button><button data-f="heal" data-i="amt">Heal</button><button data-f="hp" data-i="amt">Set HP</button><button data-f="temp" data-i="amt" title="Temp HP don\u2019t stack: keep the higher number; 0 clears them">Temp HP</button></div>'
         : "") +
       (E.ac || E.init
         ? '<div class="mer">' +
