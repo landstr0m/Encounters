@@ -1110,6 +1110,30 @@ padEl.addEventListener("keydown", function (e) {
   if (e.target.id === "amtin" && e.key === "Enter") e.target.blur();
 });
 var dr = $("#drawer");
+// DC wheel in Defences: the value follows the centre of the strip; a mouse wheel moves it one step per notch
+dr.addEventListener(
+  "scroll",
+  function (e) {
+    var t = e.target;
+    if (!t || t.id !== "ddcwheel" || Date.now() < (ui.ddcIgnore || 0)) return;
+    var v = Math.max(1, Math.min(30, Math.round(t.scrollLeft / IH) + 1));
+    if (v === ui.ddc) return;
+    ui.ddc = v;
+    var lb = $("#ddclab");
+    if (lb) lb.textContent = v;
+  },
+  true,
+);
+dr.addEventListener(
+  "wheel",
+  function (e) {
+    var t = e.target.closest && e.target.closest("#ddcwheel");
+    if (!t || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; // sideways swipes scroll by themselves
+    e.preventDefault();
+    t.scrollBy({ left: e.deltaY > 0 ? IH : -IH, behavior: "smooth" });
+  },
+  { passive: false },
+);
 dr.addEventListener("click", function (e) {
   var b = e.target.closest("[data-act]");
   if (!b) return;
@@ -1139,10 +1163,15 @@ dr.addEventListener("click", function (e) {
     renderDrawer();
     return;
   }
-  if (act === "ddc" || act === "ddcm" || act === "ddcp") {
-    if (act === "ddc") ui.ddcOn = !ui.ddcOn;
-    ui.ddc = Math.max(1, Math.min(30, (ui.ddc || 10) + (act === "ddcm" ? -1 : act === "ddcp" ? 1 : 0)));
+  if (act === "ddc") {
+    ui.ddcOn = !ui.ddcOn;
+    ui.ddc = ui.ddc || 10;
     renderDrawer();
+    return;
+  }
+  if (act === "ddcset") {
+    var hw = $("#ddcwheel");
+    if (hw) hw.scrollTo({ left: (+b.dataset.n - 1) * IH, behavior: "smooth" });
     return;
   }
   if (act === "asksave") {
@@ -1617,10 +1646,7 @@ dr.addEventListener("input", function (e) {
   if (t.id === "monurl" || t.id === "mongkey")
     ui[t.id] = t.value; // typed text survives a redraw of the Data tab
   else if (t.id === "asname") ui.asName = t.value;
-  else if (t.id === "ddcin") {
-    var dv = Math.round(+t.value);
-    if (dv >= 1 && dv <= 30) ui.ddc = dv;
-  } else if (t.dataset.ex === "n" || t.dataset.ex === "d") {
+  else if (t.dataset.ex === "n" || t.dataset.ex === "d") {
     // FB6: the "Reads as" line follows the typing; the value itself is stored on change, as before
     var xc = findC(S.edit),
       xx = xc && (xc.x || [])[+t.dataset.i],

@@ -882,6 +882,11 @@ function renderDrawer() {
             : S.tab === "edit"
               ? editHTML()
               : statHTML());
+  var hw = $("#ddcwheel");
+  if (hw) {
+    ui.ddcIgnore = Date.now() + 250;
+    hw.scrollLeft = ((ui.ddc || 10) - 1) * IH;
+  }
 }
 // A grapple ends when the grappler is gone, at 0 HP or Incapacitated
 function grabSweep() {

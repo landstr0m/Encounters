@@ -377,10 +377,13 @@ function defHTML() {
     '" aria-pressed="' +
     !!ui.ddcOn +
     '">DC:</button>' +
+    // horizontal DC wheel (Andrew, 27 Nov): 1-30, higher values come in from the right; swipe, mouse wheel or tap a number
     (ui.ddcOn
-      ? '<span class="ddcbox"><button data-act="ddcm" aria-label="DC down">\u2212</button><input id="ddcin" type="number" inputmode="numeric" min="1" max="30" value="' +
-        (ui.ddc || 10) +
-        '" aria-label="DC"><button data-act="ddcp" aria-label="DC up">+</button></span>'
+      ? '<span class="hwbox"><span class="hwheel" id="ddcwheel" role="listbox" aria-label="DC: swipe or scroll sideways"><span class="hsp"></span>' +
+        Array.from({ length: 30 }, function (x, i) {
+          return '<span class="hwi" role="option" data-act="ddcset" data-n="' + (i + 1) + '">' + (i + 1) + "</span>";
+        }).join("") +
+        '<span class="hsp"></span></span><span class="hband"></span></span>'
       : "") +
     "</div>";
   var row = function (c) {
@@ -431,7 +434,7 @@ function defHTML() {
         '">\ud83d\udcf1 Ask selected players for a ' +
         ABS[k] +
         " save" +
-        (ui.ddcOn ? " (DC " + (ui.ddc || 10) + ")" : "") +
+        (ui.ddcOn ? ' (DC <span id="ddclab">' + (ui.ddc || 10) + "</span>)" : "") +
         "</button></div>"
       : "") +
     askResHTML(sel) +
