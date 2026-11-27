@@ -310,32 +310,37 @@ function doExport() {
   if (CUSTOM.length && ui.expMon !== false) obj.monsterFiles = CUSTOM;
   var name = "encounter-backup-" + new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-") + ".json";
   var blob = new Blob([JSON.stringify(obj, null, 1)], { type: "application/json" });
+  saveFile(blob, name, function (m) {
+    ui.msg = m;
+    renderDrawer();
+  });
+}
+// Hand a file to the user (backup, combat log). Share sheet only on touch devices (iPad: "Save to Files"); desktop
+// browsers can claim to share files and then fail (bug X1), and a download is what a desktop user expects. If sharing
+// fails anyway, the file is still downloaded. done(message) reports what happened.
+function saveFile(blob, name, done) {
   var file = null;
   try {
-    file = new File([blob], name, { type: "application/json" });
+    file = new File([blob], name, { type: blob.type });
   } catch (e) {}
-  // Share sheet only on touch devices (iPad: "Save to Files"). Desktop browsers can claim to share files and then fail
-  // (bug X1), and a download is what a desktop user expects. If sharing fails anyway, the file is still downloaded.
   var touch = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
   if (touch && file && navigator.canShare && navigator.canShare({ files: [file] })) {
     navigator
       .share({ files: [file], title: name })
       .then(function () {
-        ui.msg = "Exported.";
-        renderDrawer();
+        done("Saved " + name + ".");
       })
       .catch(function (e) {
-        if (e && e.name === "AbortError") ui.msg = "Export cancelled.";
+        if (e && e.name === "AbortError") done("Cancelled.");
         else {
           dlBlob(blob, name);
-          ui.msg = "Sharing did not work, so " + name + " was saved to your downloads instead.";
+          done("Sharing did not work, so " + name + " was saved to your downloads instead.");
         }
-        renderDrawer();
       });
     return;
   }
   dlBlob(blob, name);
-  ui.msg = "Saved " + name + " to your downloads.";
+  done("Saved " + name + " to your downloads.");
 }
 function dlBlob(blob, name) {
   var a = document.createElement("a");

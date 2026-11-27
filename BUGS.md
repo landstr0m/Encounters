@@ -2,6 +2,12 @@
 
 Newest first. Run `python tests/run_tests.py` after every change (see the README).
 
+## 2026-11-27 - Combat log did not download
+
+| # | Finding | Cause | Fix / status |
+|---|---------|-------|--------------|
+| X2 | Data → Session → Download combat log did nothing (Windows desktop browser) | Same as X1: it tried the share sheet whenever the browser claimed it could share, and a failed share was ignored without a message. X1 fixed only the backup export | Both now use one `saveFile()`: share sheet on touch devices only, download otherwise, download if sharing fails, and a message saying where the file went. Covered in `export_saves_a_file_when_sharing_fails` (fails on the old code) |
+
 ## 2026-11-27 - Export failed on a Windows browser
 
 | # | Finding | Cause | Fix / status |

@@ -725,20 +725,9 @@ function logText() {
 function doLogDownload() {
   var name = "combat-log-" + new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-") + ".md",
     blob = new Blob([logText()], { type: "text/markdown" });
-  var file = null;
-  try {
-    file = new File([blob], name, { type: "text/markdown" });
-  } catch (e) {}
-  if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-    navigator.share({ files: [file], title: name }).catch(function () {});
-    return;
-  }
-  var a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+  saveFile(blob, name, function (m) {
+    toast(esc(m)); // bug X2: this used to try the share sheet only and stay silent when it failed
+  });
 }
 function toast(h) {
   var t = $("#toast");

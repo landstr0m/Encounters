@@ -443,7 +443,16 @@ def export_saves_a_file_when_sharing_fails(b):
     a.pg.wait_for_timeout(100)
     eq(a.e("window.SHARED"), 1, "a touch device uses the share sheet")
     check("downloads" in a.pg.inner_text("#drawer"), "the message says where the file went")
+    # bug X2: the combat log had the same problem and also said nothing
+    a.e("S.logs=[{name:'Test',start:new Date().toISOString(),e:[]}];window.SHARED=0;S.dsec='sess';renderDrawer()")
+    with a.pg.expect_download():  # still a touch device here: share fails, file is downloaded
+        a.click('#drawer [data-act="logdl"]')
+    a.pg.wait_for_timeout(100)
+    eq(a.e("window.SHARED"), 1, "combat log: share sheet on touch"); check("downloads" in a.pg.inner_text("#toast"), "combat log: message says where it went")
     a.e("window.matchMedia=window.__mm")
+    with a.pg.expect_download():
+        a.click('#drawer [data-act="logdl"]')
+    eq(a.e("window.SHARED"), 1, "combat log: desktop downloads without the share sheet")
 
 
 @test
