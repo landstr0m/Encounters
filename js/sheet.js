@@ -307,7 +307,10 @@ function doExport() {
   try {
     file = new File([blob], name, { type: "application/json" });
   } catch (e) {}
-  if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+  // Share sheet only on touch devices (iPad: "Save to Files"). Desktop browsers can claim to share files and then fail
+  // (bug X1), and a download is what a desktop user expects. If sharing fails anyway, the file is still downloaded.
+  var touch = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+  if (touch && file && navigator.canShare && navigator.canShare({ files: [file] })) {
     navigator
       .share({ files: [file], title: name })
       .then(function () {
@@ -315,11 +318,19 @@ function doExport() {
         renderDrawer();
       })
       .catch(function (e) {
-        ui.msg = e && e.name === "AbortError" ? "Export cancelled." : "Sharing failed. Try again.";
+        if (e && e.name === "AbortError") ui.msg = "Export cancelled.";
+        else {
+          dlBlob(blob, name);
+          ui.msg = "Sharing did not work, so " + name + " was saved to your downloads instead.";
+        }
         renderDrawer();
       });
     return;
   }
+  dlBlob(blob, name);
+  ui.msg = "Saved " + name + " to your downloads.";
+}
+function dlBlob(blob, name) {
   var a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = name;
@@ -329,7 +340,6 @@ function doExport() {
   setTimeout(function () {
     URL.revokeObjectURL(a.href);
   }, 4000);
-  ui.msg = "Saved " + name + " to your downloads.";
 }
 // Restore a backup file: check its shape first, then replace state (and monster files); nothing changes if the file is not valid.
 function doImport(f) {

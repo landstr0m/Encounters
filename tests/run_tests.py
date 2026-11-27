@@ -427,6 +427,26 @@ def prepared_encounters(b):
 
 
 @test
+def export_saves_a_file_when_sharing_fails(b):
+    """Bug X1: on a Windows desktop browser Export said "Sharing failed. Try again." and no file was saved."""
+    a = App(b)
+    a.pc("Hero")
+    stub = ("window.SHARED=0;navigator.canShare=function(){return true};"
+            "navigator.share=function(){window.SHARED++;return Promise.reject(new DOMException('no','NotAllowedError'))};")
+    a.e(stub + "S.tab='data';S.dsec='bak';ui.drawer=true;renderDrawer()")
+    with a.pg.expect_download():  # mouse device: download, as on any desktop browser
+        a.click('#drawer [data-act="export"]')
+    eq(a.e("window.SHARED"), 0, "a desktop browser downloads instead of opening the share sheet")
+    a.e("window.__mm=window.matchMedia;window.matchMedia=function(q){return {matches:/coarse/.test(q),addEventListener:function(){},addListener:function(){}}}")
+    with a.pg.expect_download():  # touch device: share sheet first; if it fails, the file is still saved
+        a.click('#drawer [data-act="export"]')
+    a.pg.wait_for_timeout(100)
+    eq(a.e("window.SHARED"), 1, "a touch device uses the share sheet")
+    check("downloads" in a.pg.inner_text("#drawer"), "the message says where the file went")
+    a.e("window.matchMedia=window.__mm")
+
+
+@test
 def export_import_roundtrip(b):
     a = App(b)
     a.pc("Hero"); a.mon("mm-skeleton", 2)

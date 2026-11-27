@@ -2,6 +2,12 @@
 
 Newest first. Run `python tests/run_tests.py` after every change (see the README).
 
+## 2026-11-27 - Export failed on a Windows browser
+
+| # | Finding | Cause | Fix / status |
+|---|---------|-------|--------------|
+| X1 | Data → Backup → Export everything on a Windows desktop browser said "Sharing failed. Try again." and saved nothing | Export always used the share sheet when the browser claimed it could share files; Windows browsers claim so, then the share failed, and there was no fallback. The exact error was not shown (I can't establish which one Windows gave) | The share sheet is used on touch devices only (`pointer: coarse`, the iPad); everything else downloads. If sharing fails, the file is downloaded instead and the message says so (`dlBlob()`). Test `export_saves_a_file_when_sharing_fails` |
+
 ## 2026-11-27 - Data tab checkboxes did not respond
 
 | # | Finding | Cause | Fix / status |
