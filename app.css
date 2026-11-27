@@ -3235,6 +3235,37 @@ button {
   min-height: 44px;
   width: 100%;
 }
+.askdc {
+  font-size: 1.1rem;
+}
+.askpf {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+.askpf button {
+  min-height: 48px;
+  font-size: 1.05rem;
+}
+.meask .askt {
+  text-align: left;
+}
+.meask .askt button,
+.askpf button {
+  margin-top: 0;
+  width: auto;
+}
+.asksent {
+  margin-top: 6px;
+}
+.askres {
+  margin: 6px 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  font-size: 0.9rem;
+}
 .askrow {
   display: inline-flex;
   flex-wrap: wrap;

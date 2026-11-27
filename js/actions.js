@@ -306,7 +306,7 @@ function ridFor(att, t) {
 }
 function actBegin(c, d, n, how) {
   ui.rv = {};
-  ui.act = { id: c.id, how: how, d: d, n: n };
+  ui.act = { id: c.id, how: how, d: d, n: n, t0: Date.now() };
   ui.rxs = {};
   ui.rxFor = null;
   setTimeout(annSave, 0);
@@ -496,6 +496,10 @@ function legRef(m, A, p) {
   if (/^ twice/.test(t.slice(i + q.n.length))) cnt = 2;
   var spl = q.kind === "spell" ? (t.match(/to cast ([A-Z][A-Za-z’' ]+?)(?: \(|[,.]|$)/) || [])[1] : null;
   return { q: q, cnt: cnt, spell: spl };
+}
+// Identifies one running action, so a player's save answer only lands on the action it was asked for
+function actKey(a) {
+  return a ? [a.id, a.n, a.t0 || ""].join("|") : "";
 }
 function actOut(t) {
   var a = ui.act,

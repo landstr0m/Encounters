@@ -923,7 +923,15 @@ padEl.addEventListener("click", function (e) {
   } else if (a === "padmore") {
     ui.more = !ui.more;
   } else if (a === "asksave") {
-    toast(askSave(T, +b.dataset.n, ui.act ? ui.act.n : ""));
+    toast(
+      askSave(
+        T,
+        +b.dataset.n,
+        ui.act ? ui.act.n : "",
+        ui.act && ui.act.d && ui.act.d.save ? ui.act.d.save.dc : null,
+        ui.act ? actKey(ui.act) : null,
+      ),
+    );
     save();
     renderPad();
     return;

@@ -421,6 +421,7 @@ function defHTML() {
         ABS[k] +
         " save</button></div>"
       : "") +
+    askResHTML(sel) +
     '<p class="muted" style="margin:0 0 6px;font-size:.85rem">Tap creatures to select them; ✕ closes and keeps them selected for the pad. Stat block / Edit show the last one tapped.</p>' +
     (L.length ? L.map(row).join("") : '<p class="muted">No creatures in the encounter yet.</p>') +
     "</div>"
@@ -1214,6 +1215,7 @@ function renderPad() {
             "</button>"
           : "") +
         "</div>" +
+        askResHTML(T) +
         (ui.act
           ? T.length
             ? '<button class="papply" data-act="papply">Apply: ' + actSum(T) + "</button>"

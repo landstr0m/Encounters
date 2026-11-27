@@ -189,3 +189,7 @@ Score 0–5 against popular trackers (D&D Beyond Encounter Builder, Improved Ini
 | Voice input | 0 | 0 | Long-term goal |
 
 DM pain points: tracking HP, conditions and durations ✅; forgotten triggers ✅; book flipping ✅ (cards, spells, conditions); flipping between sources ✅ (actions applied from the card); balancing encounters ✅ (XP); players not ready on their turn ❌ (idea: an "on deck" line in the table view); slow setup ✅ (party library, prepared encounters, imports).
+
+## Table view: text and pictures for the players (idea, Andrew 27 Nov)
+- 💡 **Hazard and trap text on the table view:** an effect or trap can push a short text for the players to read (like the save request banner), built on the save requests (`askSave()`, `S.ask`) and the table feed.
+- 💡 **Pictures** on the table view and player links once monster / scene images arrive (see the image storage options).

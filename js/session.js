@@ -30,7 +30,7 @@ function tableSnap() {
     turnId: S.turnId,
     tc: S.tc || 0,
     ann: S.ann || null,
-    sess: { edit: { hp: !!E.hp, ac: !!E.ac, init: !!E.init, st: !!E.st, rs: !!E.rs } },
+    sess: { edit: { hp: !!E.hp, ac: !!E.ac, init: !!E.init, st: !!E.st, rs: !!E.rs, dc: !!E.dc } },
     feed: (S.feed || []).slice(-25),
     list: S.list
       .filter(function (c) {
@@ -65,6 +65,8 @@ function tableSnap() {
                 return c.conds.indexOf(x) >= 0;
               });
             o.ask = { n: S.ask.n, ab: ABF[S.ask.ab], m: pcSaveN(c, S.ask.ab), af: af, src: S.ask.src };
+            if (E.dc && S.ask.dc) o.ask.dc = S.ask.dc;
+            if (S.ask.res && S.ask.res[c.id]) o.ask.r = S.ask.res[c.id];
           }
           var sp = pcSlots(libOf(c));
           if (sp.slots.length || sp.pact) o.sl = { s: sp.slots, p: sp.pact, u: Object.assign({}, c.slu || {}) };
@@ -221,7 +223,7 @@ function pcSaveN(c, i) {
   return null;
 }
 // Send the request to the selected players (or all players in T); src names the action that needs it. Cleared on the next turn.
-function askSave(T, i, src) {
+function askSave(T, i, src, dc, akey) {
   var P = T.filter(function (c) {
     return c.kind === "pc" && !isPcDead(c);
   });
@@ -235,12 +237,41 @@ function askSave(T, i, src) {
     }),
     at: Date.now(),
     src: String(src || "").slice(0, 60),
+    dc: dc ? +dc : null, // the action's DC, shown to players only with the Show the DC setting
+    act: akey || null, // which running action an answer may set Saved / Failed on
+    res: {}, // answers: id -> { t: total } or { p: passed }
   };
   var who = P.map(function (c) {
     return esc(c.name);
   }).join(", ");
   logAdd("Asked " + who + " for a " + ABF[i] + " save" + (src ? " (" + esc(src) + ")" : ""));
   return "\ud83d\udcf1 Asked " + who + " for a <b>" + ABF[i] + "</b> saving throw on their phones.";
+}
+// Answers to the current save request for the creatures in T: "Dex save: Hero 14 ✓ · Pal …" (pad and Defences)
+function askResHTML(T) {
+  var A = S.ask;
+  if (!A || !A.res) return "";
+  var L = T.filter(function (c) {
+    return A.ids.indexOf(c.id) >= 0;
+  });
+  if (!L.length) return "";
+  return (
+    '<div class="askres">\ud83d\udcf1 ' +
+    ABS[A.ab] +
+    " save" +
+    (A.dc ? " (DC " + A.dc + ")" : "") +
+    ": " +
+    L.map(function (c) {
+      var r = A.res[c.id];
+      return (
+        "<b>" +
+        esc(c.name) +
+        "</b> " +
+        (r ? (r.t != null ? r.t : "") + (r.p != null ? (r.p ? " \u2713" : " \u2717") : "") : '<span class="muted">\u2026</span>')
+      );
+    }).join(" \u00b7 ") +
+    "</div>"
+  );
 }
 // A player link asked for a change (HP, AC, initiative, condition): check the key and the DM's toggles, then apply it without an undo step.
 function netReq(m) {
@@ -311,6 +342,22 @@ function netReq(m) {
   } else if (f === "conc" && E.st && m.v === "end" && c.conds.indexOf("Concentrating") >= 0) {
     var g2 = meConcEnd(c);
     msg = "ended concentration" + (g2.length ? ": " + g2.join(", ") : "");
+  } else if (f === "asksv" && S.ask && m.v && +m.v.n === S.ask.n && S.ask.ids.indexOf(c.id) >= 0) {
+    // a player's answer to the current save request: their total, or passed / failed when the DC was shown
+    var A = S.ask,
+      r = null;
+    if (m.v.t != null && /^-?\d{1,2}$/.test(String(m.v.t)) && +m.v.t >= -10 && +m.v.t <= 60) r = { t: +m.v.t };
+    else if (E.dc && A.dc && typeof m.v.p === "boolean") r = { p: m.v.p };
+    if (r) {
+      if (r.t != null && A.dc) r.p = r.t >= A.dc;
+      A.res = A.res || {};
+      A.res[c.id] = r;
+      // set Saved / Failed on the pad while the same action is still running
+      if (r.p != null && A.act && ui.act && actKey(ui.act) === A.act) ui.out[c.id] = r.p ? "save" : "fail";
+      msg = ABS[A.ab] + " save: " + (r.t != null ? r.t : "") + (r.p != null ? (r.t != null ? ", " : "") + (r.p ? "passed" : "failed") : "");
+      toast("\ud83d\udcf1 <b>" + esc(c.name) + "</b> " + esc(msg));
+      if (typeof renderPad === "function" && !RO) renderPad();
+    }
   } else if (f === "rx" && E.rs && m.v === "use" && !c.rx && !rxBlocked(c)) {
     c.rx = true;
     msg = "used their reaction";
@@ -386,6 +433,7 @@ function sessHTML() {
       ["init", "Initiative"],
       ["st", "Conditions"],
       ["rs", "Reactions and spell slots (spend only)"],
+      ["dc", "Show the DC on save requests (players answer passed / failed)"],
     ]
       .map(function (x) {
         return (
@@ -551,6 +599,12 @@ function renderMe() {
         ui.askSeen = +b.dataset.n; // only hides it on this phone
         renderMe(true);
         return;
+      } else if (f === "askpf") {
+        meSend("asksv", { n: +b.dataset.n, p: b.dataset.v === "1" });
+      } else if (f === "askt") {
+        var tv = (el.querySelector('[data-in="askt"]') || {}).value;
+        if (tv === "" || tv == null || isNaN(+tv)) return;
+        meSend("asksv", { n: +b.dataset.n, t: Math.round(+tv) });
       } else if (f === "ds") meSend("ds", b.dataset.v);
       else if (f === "rx") meSend("rx", "use");
       else if (f === "slot") meSend("slot", b.dataset.v);
@@ -654,10 +708,30 @@ function renderMe() {
           (ak.af ? ": you fail it automatically" : "") +
           "</div>" +
           (ak.af ? "" : '<div class="askm">' + (ak.m == null ? "your bonus" : sgn(ak.m)) + "</div>") +
+          (ak.dc ? '<div class="askdc">to beat <b>DC ' + ak.dc + "</b></div>" : "") +
           (ak.src ? "<small>" + esc(ak.src) + "</small>" : "") +
-          '<button data-f="askok" data-n="' +
-          ak.n +
-          '">Rolled \u2014 tell the DM your total</button></div>'
+          (ak.r
+            ? '<div class="asksent">Sent: ' +
+              (ak.r.t != null ? "<b>" + ak.r.t + "</b> " : "") +
+              (ak.r.p != null ? (ak.r.p ? "passed" : "failed") : "") +
+              '</div><button data-f="askok" data-n="' +
+              ak.n +
+              '">OK</button>'
+            : (ak.dc && !ak.af
+                ? '<div class="askpf"><button class="add" data-f="askpf" data-v="1" data-n="' +
+                  ak.n +
+                  '">Passed</button><button class="danger" data-f="askpf" data-v="0" data-n="' +
+                  ak.n +
+                  '">Failed</button></div>'
+                : "") +
+              (ak.af
+                ? '<button data-f="askok" data-n="' + ak.n + '">OK</button>'
+                : '<div class="mefield askt"><label for="askin">' +
+                  (ak.dc ? "Or your total" : "Your total") +
+                  '</label><input id="askin" class="mein" data-in="askt" type="number" inputmode="numeric" min="-10" max="60" placeholder="type"><button data-f="askt" data-i="askt" data-n="' +
+                  ak.n +
+                  '">Send</button></div>')) +
+          "</div>"
         : "") +
       (turn ? '<div class="meturn' + (S.turnId === c.id ? " now" : "") + '">' + turn + "</div>" : "") +
       '<div class="mec"><div class="meh"><b>' +
