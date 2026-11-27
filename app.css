@@ -3207,6 +3207,38 @@ button {
   width: 28px;
   height: 28px;
 }
+.askv {
+  max-width: 640px;
+  margin: 10px auto;
+  padding: 10px 12px;
+  border: 2px solid var(--accent);
+  border-radius: 10px;
+}
+.askvl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 6px;
+}
+.askvi.ok b {
+  color: var(--ok);
+}
+.askvi.bad b {
+  color: var(--bad);
+}
+.svr {
+  margin: 8px 0;
+}
+.svc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 4px 10px;
+}
+.svc svg {
+  display: block;
+  border-bottom: 1px solid var(--line);
+}
 .feed {
   max-width: 640px;
   margin: 12px auto;

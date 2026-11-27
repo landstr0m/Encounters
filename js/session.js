@@ -32,6 +32,7 @@ function tableSnap() {
     ann: S.ann || null,
     sess: { edit: { hp: !!E.hp, ac: !!E.ac, init: !!E.init, st: !!E.st, rs: !!E.rs, dc: !!E.dc } },
     feed: (S.feed || []).slice(-25),
+    askv: askView(E),
     list: S.list
       .filter(function (c) {
         return c.kind !== "fx" || (c.vis && !fxWait(c, S.round));
@@ -58,6 +59,8 @@ function tableSnap() {
           if (c.base != null) o.base = c.base;
           if (c.ds) o.ds = { s: c.ds.s, f: c.ds.f };
           o.rx = !!c.rx;
+          var sh = saveHist(pkOf(c));
+          if (sh.length) o.svh = sh.slice(-20);
           if (S.ask && S.ask.ids.indexOf(c.id) >= 0 && Date.now() - S.ask.at < 300000) {
             var af =
               S.ask.ab < 2 &&
@@ -248,6 +251,123 @@ function askSave(T, i, src, dc, akey, rider) {
   logAdd("Asked " + who + " for a " + ABF[i] + " save" + (src ? " (" + esc(src) + ")" : ""));
   return "\ud83d\udcf1 Asked " + who + " for a <b>" + ABF[i] + "</b> saving throw on their phones.";
 }
+// ---- Save record (FB17): every answered save request, per character (pkOf), kept across sessions in saved state ----
+function saveLogAdd(c, A, r) {
+  var k = pkOf(c);
+  S.saveLog = (S.saveLog || []).filter(function (x) {
+    return !(x.q === A.n && x.k === k); // a changed answer replaces the earlier one
+  });
+  S.saveLog.push({ k: k, n: c.name, ab: A.ab, t: r.t != null ? r.t : null, p: r.p != null ? r.p : null, q: A.n, d: Date.now() });
+  if (S.saveLog.length > 1000) S.saveLog = S.saveLog.slice(-1000);
+}
+function saveHist(k) {
+  return (S.saveLog || [])
+    .filter(function (x) {
+      return x.k === k;
+    })
+    .map(function (x) {
+      return { ab: x.ab, t: x.t, p: x.p, d: x.d };
+    });
+}
+// The current request as the table sees it: ability, source, DC only when shown to players, and every answer (no cheating)
+function askView(E) {
+  var A = S.ask;
+  if (!A || Date.now() - A.at > 300000) return null;
+  return {
+    ab: ABF[A.ab],
+    src: A.src || "",
+    dc: E && E.dc && A.dc ? A.dc : null,
+    L: A.ids
+      .map(function (id) {
+        var c = findC(id),
+          r = (A.res || {})[id];
+        return c ? { n: c.name, t: r && r.t != null ? r.t : null, p: r && r.p != null ? r.p : null } : null;
+      })
+      .filter(Boolean),
+  };
+}
+// Bar strip of one player's recorded saves: bar height = total (0-30), green passed, red failed, grey unknown; ✓ / ✗ in each tooltip
+function saveChart(H) {
+  var L = H.slice(-20),
+    w = 10,
+    hh = 40,
+    bars = L.map(function (x, i) {
+      var v = x.t == null ? (x.p ? 15 : 5) : Math.max(1, Math.min(30, x.t)),
+        h = Math.round((v / 30) * (hh - 4)),
+        col = x.p === true ? "var(--ok)" : x.p === false ? "var(--bad)" : "var(--muted)";
+      return (
+        '<rect x="' +
+        (i * w + 1) +
+        '" y="' +
+        (hh - h) +
+        '" width="' +
+        (w - 2) +
+        '" height="' +
+        h +
+        '" rx="2" fill="' +
+        col +
+        '"><title>' +
+        ABS[x.ab] +
+        " " +
+        (x.t != null ? x.t : "") +
+        (x.p === true ? " \u2713 passed" : x.p === false ? " \u2717 failed" : "") +
+        "</title></rect>"
+      );
+    }).join("");
+  var tl = L.filter(function (x) {
+      return x.t != null;
+    }),
+    avg = tl.length
+      ? (
+          tl.reduce(function (q, x) {
+            return q + x.t;
+          }, 0) / tl.length
+        ).toFixed(1)
+      : null,
+    pk = L.filter(function (x) {
+      return x.p != null;
+    }),
+    ps = pk.filter(function (x) {
+      return x.p;
+    }).length;
+  return (
+    '<div class="svc"><svg viewBox="0 0 ' +
+    Math.max(1, L.length) * w +
+    " " +
+    hh +
+    '" width="' +
+    Math.max(1, L.length) * w +
+    '" height="' +
+    hh +
+    '" role="img" aria-label="Recorded saving throws">' +
+    bars +
+    '</svg><span class="muted">' +
+    H.length +
+    " save" +
+    (H.length === 1 ? "" : "s") +
+    (avg ? " \u00b7 average total " + avg : "") +
+    (pk.length ? " \u00b7 passed " + ps + " of " + pk.length : "") +
+    "</span></div>"
+  );
+}
+// Data > Session: one row per character with a recorded save
+function saveRecordHTML() {
+  var by = {};
+  (S.saveLog || []).forEach(function (x) {
+    (by[x.k] = by[x.k] || { n: x.n, L: [] }).L.push(x);
+    by[x.k].n = x.n;
+  });
+  var K = Object.keys(by);
+  if (!K.length) return '<p class="muted">No saves recorded yet. Answers to save requests from player links show up here.</p>';
+  return (
+    K.map(function (k) {
+      return '<div class="svr"><b>' + esc(by[k].n) + "</b>" + saveChart(by[k].L) + "</div>";
+    }).join("") +
+    '<div class="row"><button data-act="svlogclr">' +
+    (ui.svClr ? "Tap again to clear" : "Clear record") +
+    "</button></div>"
+  );
+}
 // Answers to the current save request for the creatures in T: "Dex save: Hero 14 ✓ · Pal …" (pad and Defences)
 function askResHTML(T) {
   var A = S.ask;
@@ -353,6 +473,7 @@ function netReq(m) {
       if (r.t != null && A.dc) r.p = r.t >= A.dc;
       A.res = A.res || {};
       A.res[c.id] = r;
+      saveLogAdd(c, A, r);
       // set Saved / Failed on the pad while the same action is still running
       if (r.p != null && A.act && ui.act && actKey(ui.act) === A.act) {
         if (!A.rider) ui.out[c.id] = r.p ? "save" : "fail";
@@ -810,6 +931,7 @@ function renderMe() {
               "</div>"
             : "")
         : "") +
+      (c.svh && c.svh.length ? '<div class="mesec">Your saving throws</div>' + saveChart(c.svh) : "") +
       (any || E.rs ? "" : '<div class="muted">The DM has not opened editing.</div>') +
       (E.hp
         ? '<div class="mesec">Change your HP</div><div class="mewh"><div class="wheelbox"><div class="wheel" id="mewheel" aria-label="Amount wheel">' +

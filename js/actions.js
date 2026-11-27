@@ -1101,6 +1101,49 @@ function annSafe(h) {
     return /^(b|i|small|br)$/i.test(tag) ? "<" + sl + tag.toLowerCase() + ">" : "";
   });
 }
+// Save request on the table view (FB17): everyone sees who was asked and every answer, so nobody is tempted to fudge a roll
+function renderAskV() {
+  var V = NETV ? S.askv : askView(sessOf().edit),
+    on = (ui.present || RO) && V && V.L && V.L.length,
+    el = $("#askv");
+  if (!el) {
+    if (!on) return;
+    el = document.createElement("div");
+    el.id = "askv";
+    el.className = "askv";
+    el.setAttribute("aria-live", "polite");
+    $("#big").insertAdjacentElement("afterend", el);
+  }
+  el.hidden = !on;
+  if (!on) return;
+  el.innerHTML =
+    "<div><b>\ud83c\udfaf " +
+    esc(V.ab) +
+    " saving throw</b>" +
+    (V.src ? " \u00b7 " + esc(V.src) : "") +
+    (V.dc ? " \u00b7 DC " + (+V.dc || "") : "") +
+    '</div><div class="askvl">' +
+    V.L.map(function (x) {
+      var st = x.p === true ? "ok" : x.p === false ? "bad" : "";
+      return (
+        '<span class="askvi ' +
+        st +
+        '"><b>' +
+        esc(x.n) +
+        "</b> " +
+        (x.t != null ? +x.t : "") +
+        (x.p === true
+          ? " \u2713 passed"
+          : x.p === false
+            ? " \u2717 failed"
+            : x.t == null
+              ? '<span class="muted">rolling\u2026</span>'
+              : "") +
+        "</span>"
+      );
+    }).join("") +
+    "</div>";
+}
 // Table feed (FB12): the recent table lines and turns, newest first, on the table view and player links.
 function renderFeed() {
   var el = $("#feed"),

@@ -1174,9 +1174,16 @@ function renderPad() {
         '" data-act="padstatus">Status' +
         (pn ? " (" + pn + ")" : "") +
         " ▾</button>" +
-        // More is there during actions too (save requests to phones); Defeat / Fled / Remove only outside actions
+        // During an action: only the save the action names, as a normal button (Andrew, 27 Nov). Outside actions: Defeat,
+        // Fled, Remove and More (Reset max, Group, and the folded "Ask for a save" row).
         (ui.act
-          ? ""
+          ? actSave(ui.act) && askOK(T)
+            ? '<button class="add" data-act="asksave" data-n="' +
+              actSave(ui.act).ab +
+              '">\ud83d\udcf1 Ask for ' +
+              ABS[actSave(ui.act).ab] +
+              " save</button>"
+            : ""
           : (T.some(function (c) {
               return c.kind === "mon" && c.hp > 0;
             })
@@ -1186,44 +1193,39 @@ function renderPad() {
             (ui.confirmRemove ? " armed" : "") +
             '" data-act="padremove" aria-label="Remove from encounter" title="Remove from encounter">' +
             (ui.confirmRemove ? "🗑 Sure?" : "🗑") +
+            "</button>" +
+            '<button data-act="padmore" aria-expanded="' +
+            !!ui.more +
+            '">' +
+            (ui.more ? "Less \u25b4" : "More \u25be") +
             "</button>") +
-        '<button data-act="padmore" aria-expanded="' +
-        !!ui.more +
-        '">' +
-        (ui.more ? "Less \u25b4" : "More \u25be") +
-        "</button>" +
         "</div>" +
-        (ui.more
+        (ui.more && !ui.act
           ? '<div class="pmore">' +
-            // FB15: save requests to the players among the targets; during a save action its own save comes first
-            (actSave(ui.act) && askOK(T)
-              ? '<button class="add" data-act="asksave" data-n="' +
-                actSave(ui.act).ab +
-                '">\ud83d\udcf1 Ask for ' +
-                ABS[actSave(ui.act).ab] +
-                " save</button>"
-              : "") +
             (askOK(T)
-              ? '<span class="askrow"><span class="muted">\ud83d\udcf1 Ask for a save:</span>' +
-                ABS.map(function (a, i) {
-                  return '<button data-act="asksave" data-n="' + i + '">' + a + "</button>";
-                }).join("") +
-                "</span>"
-              : ui.act
-                ? '<span class="muted">Save requests need the remote session and a player among the targets.</span>'
-                : "") +
-            (ui.act
-              ? ""
-              : '<button data-act="padhp" data-k="maxreset">Reset max</button><button data-act="padgroup">' +
-                (T.some(function (c) {
-                  return c.cg;
-                }) &&
-                T.every(function (c) {
-                  return c.cg && c.cg === T[0].cg;
-                })
-                  ? "Ungroup"
-                  : "Group\u2026") +
-                "</button>") +
+              ? '<button data-act="askopen" aria-expanded="' +
+                !!ui.askOpen +
+                '">\ud83d\udcf1 Ask for a save ' +
+                (ui.askOpen ? "\u25b4" : "\u25b8") +
+                "</button>" +
+                (ui.askOpen
+                  ? '<span class="askrow">' +
+                    ABS.map(function (a, i) {
+                      return '<button data-act="asksave" data-n="' + i + '">' + a + "</button>";
+                    }).join("") +
+                    "</span>"
+                  : "")
+              : "") +
+            '<button data-act="padhp" data-k="maxreset">Reset max</button><button data-act="padgroup">' +
+            (T.some(function (c) {
+              return c.cg;
+            }) &&
+            T.every(function (c) {
+              return c.cg && c.cg === T[0].cg;
+            })
+              ? "Ungroup"
+              : "Group\u2026") +
+            "</button>" +
             "</div>"
           : "") +
         "</div></div>" + // end of .pr and .pmain: the answers and Apply get the full width below the wheels

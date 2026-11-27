@@ -1167,6 +1167,11 @@ function dataSessHTML() {
         sessHTML(),
     ) +
     dcard(
+      "Saving throw record",
+      "Each player's answered save requests (last 20 shown as bars: height = total, green passed, red failed, grey not known). Hover a bar for the roll.",
+      saveRecordHTML(),
+    ) +
+    dcard(
       "Combat log",
       "Every attack, spell, damage and status applied during combat, per encounter (" + nl + " saved, last 20 kept).",
       '<div class="row"><button data-act="logdl"' +

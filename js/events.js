@@ -922,6 +922,8 @@ padEl.addEventListener("click", function (e) {
     }
   } else if (a === "padmore") {
     ui.more = !ui.more;
+  } else if (a === "askopen") {
+    ui.askOpen = !ui.askOpen;
   } else if (a === "asksave") {
     var as0 = actSave(ui.act),
       ab0 = +b.dataset.n;
@@ -1118,6 +1120,22 @@ dr.addEventListener("click", function (e) {
   if (b.tagName === "INPUT" && act !== "expmon") return;
   if (act === "dsv") {
     ui.dsv = +b.dataset.n;
+    renderDrawer();
+    return;
+  }
+  if (act === "svlogclr") {
+    if (!ui.svClr) {
+      ui.svClr = true;
+      renderDrawer();
+      setTimeout(function () {
+        ui.svClr = false;
+        renderDrawer();
+      }, 4000);
+      return;
+    }
+    ui.svClr = false;
+    S.saveLog = [];
+    save();
     renderDrawer();
     return;
   }

@@ -908,6 +908,7 @@ function renderBoard() {
     renderBar();
     renderStrip();
     renderMe();
+    renderAskV();
     renderFeed();
     return;
   }
@@ -917,6 +918,7 @@ function renderBoard() {
     grabSweep();
   }
   renderAnn();
+  renderAskV();
   renderFeed();
   renderBar();
   renderStrip();

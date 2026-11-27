@@ -190,6 +190,10 @@ Score 0–5 against popular trackers (D&D Beyond Encounter Builder, Improved Ini
 
 DM pain points: tracking HP, conditions and durations ✅; forgotten triggers ✅; book flipping ✅ (cards, spells, conditions); flipping between sources ✅ (actions applied from the card); balancing encounters ✅ (XP); players not ready on their turn ❌ (idea: an "on deck" line in the table view); slow setup ✅ (party library, prepared encounters, imports).
 
+## Dice statistics (idea, Andrew 27 Nov)
+- 💡 **Record every unmodified die roll** per character (attacks, saves, checks; d20 first), across all encounters and games, kept with the character in the library rather than in one session.
+- 💡 **Distribution per player:** a histogram of their d20 results against the fair expectation (each face 5%), with the number of rolls and a plain-language note on how sure the comparison can be (a chi-square test needs a few hundred rolls before "cursed dice" means anything). Players see their own; the DM sees all. Builds on the saving throw record (`S.saveLog`, `saveChart()`), which today stores totals with modifiers, not the raw die.
+
 ## Table view: text and pictures for the players (idea, Andrew 27 Nov)
 - 💡 **Hazard and trap text on the table view:** an effect or trap can push a short text for the players to read (like the save request banner), built on the save requests (`askSave()`, `S.ask`) and the table feed.
 - 💡 **Pictures** on the table view and player links once monster / scene images arrive (see the image storage options).

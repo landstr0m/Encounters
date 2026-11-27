@@ -1800,6 +1800,8 @@ def remote_session_links(b):
     # save requests (FB15): from the pad's More and from Defences; the phone shows the ability and the bonus until the next turn
     a.e(f"libOf(findC({hero})).saves={{dex:5}};save()")
     a.select(hero); a.e("ui.more=true;renderPad()")
+    check(not a.pg.query_selector('#pad [data-act="asksave"]'), "Ask for a save is folded away under More")
+    a.click('#pad [data-act="askopen"]')
     a.click('#pad [data-act="asksave"][data-n="1"]'); p.pg.wait_for_timeout(600)
     ask = p.pg.inner_text("#me .meask")
     check("Dexterity" in ask and "+5" in ask, "player sees the save and their bonus: " + ask)
@@ -1813,8 +1815,8 @@ def remote_session_links(b):
     a.e(f"findC({gob}).x=[{{t:'a',n:'Fire Spit',d:'Dexterity Saving Throw: DC 12. Failure: 2d6 Fire damage. Success: Half damage.'}}];S.turnId={gob};ui.cardOpen=true;save();renderBoard()")
     fk = a.e(f"actsOf(monFor(findC({gob}))).find(function(p){{return p.n==='Fire Spit'}}).key")
     a.click(f'#turn [data-act="use"][data-i="{fk}"]'); a.select(hero)
-    check(a.pg.query_selector('#pad [data-act="padmore"]'), "More stays on the pad during an action")
-    a.e("ui.more=true;renderPad()")
+    eq(len(a.pg.query_selector_all('#pad [data-act="asksave"]')), 1, "during an action only its own save is offered")
+    check(not a.pg.query_selector('#pad [data-act="padmore"]'), "no More during an action")
     ab, pb = a.pg.query_selector("#pad .papply").bounding_box(), a.pg.query_selector("#pad .pmain").bounding_box()
     check(ab["y"] >= pb["y"] + pb["height"] - 1 and ab["width"] >= pb["width"] - 30, f"Apply is full width below the wheels: {ab} {pb}")
     a.click('#pad [data-act="asksave"][data-n="1"]'); p.pg.wait_for_timeout(600)
@@ -1836,18 +1838,26 @@ def remote_session_links(b):
     gh = a.e("S.list[S.list.length-1].id")
     a.e(f"ui.sel={{}};S.turnId={gh};ui.cardOpen=true;renderAll()"); a.click('#turn [data-act="use"]')
     a.select(hero); a.e("ui.more=true;renderPad()")
-    check(a.pg.query_selector('#pad .pmore [data-act="asksave"][data-n="2"].add'), "rider save offered first under More")
-    a.click('#pad .pmore [data-act="asksave"][data-n="2"].add'); p.pg.wait_for_timeout(600)
+    check(a.pg.query_selector('#pad [data-act="asksave"][data-n="2"].add'), "rider save offered as a normal button")
+    a.click('#pad [data-act="asksave"][data-n="2"].add'); p.pg.wait_for_timeout(600)
     check("DC 10" in p.pg.inner_text("#me .meask"), "rider DC shown")
     p.pg.click('#me [data-f="askpf"][data-v="1"]'); a.pg.wait_for_timeout(500)
     eq(a.e(f"ui.out[{hero}]"), "rsave", "Passed on a rider save: hit but saved")
     a.e("ui.act=null;renderAll()")
     # a plain request (no action): the player types the total and the DM sees it
-    a.select(hero); a.e("ui.more=true;renderPad()"); a.click('#pad [data-act="asksave"][data-n="2"]'); p.pg.wait_for_timeout(600)
+    a.select(hero); a.e("ui.more=true;ui.askOpen=true;renderPad()"); a.click('#pad [data-act="asksave"][data-n="2"]'); p.pg.wait_for_timeout(600)
     check("DC" not in p.pg.inner_text("#me .meask"), "no DC without an action")
     p.pg.fill("#askin", "14"); p.pg.click('#me [data-f="askt"]'); a.pg.wait_for_timeout(500)
     check("Hero 14" in a.pg.inner_text("#pad .askres"), "typed total shown on the DM's pad: " + a.pg.inner_text("#pad .askres"))
     p.pg.wait_for_timeout(400); check("Sent: 14" in p.pg.inner_text("#me .meask"), "player sees what was sent")
+    t.pg.wait_for_timeout(300); tv = t.pg.inner_text("#askv")
+    check("Constitution saving throw" in tv and "Hero" in tv and "14" in tv, "the table view shows the request and the answer: " + tv)
+    check("your saving throws" in p.pg.inner_text("#me").lower() and len(p.pg.query_selector_all("#me .svc rect")) >= 3, "player sees their own save record")
+    a.click('[data-act="openadd"]'); a.e("S.tab='data';S.dsec='sess';renderDrawer()")
+    rec = a.pg.inner_text("#drawer .svr")
+    check("Hero" in rec and "average total" in rec and "passed" in rec, "Data > Session: saving throw record per player: " + rec)
+    eq(a.e("S.saveLog.length"), len(a.pg.query_selector_all("#drawer .svr rect")), "one bar per recorded save")
+    a.e("ui.drawer=false;renderAll()")
     a.e("S.sess.edit.dc=false;ui.act=null;S.turnId=null;save();renderAll()")
     a.click('[data-act="next"]'); p.pg.wait_for_timeout(600)
     check(not p.pg.query_selector("#me .meask"), "the request ends with the turn")
@@ -2301,7 +2311,7 @@ def data_tab_sections(b):
     a.click('[data-act="openadd"]'); a.click('[data-act="tab"][data-t="data"]')
     eq(a.pg.locator('.dsub button').all_inner_texts(), ["Encounters", "Session", "Sources", "Backup"], "section buttons")
     want = {"enc": (["Encounter generator", "Prepared encounters"], ["gengo", "encsave"]),
-            "sess": (["Treasure", "Table view and player links", "Combat log"], ["lootgo", "tablewin", "sesson", "logdl"]),
+            "sess": (["Treasure", "Table view and player links", "Saving throw record", "Combat log"], ["lootgo", "tablewin", "sesson", "logdl"]),
             "src": (["Characters", "Your files", "Rules edition", "Loaded now"], ["kanka", "ddb", "addmonfile"]),
             "bak": (["Backup file"], ["export", "import"])}
     every = [x for v in want.values() for x in v[1]]
