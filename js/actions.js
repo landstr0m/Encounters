@@ -1104,7 +1104,10 @@ function annSafe(h) {
 // Save request on the table view (FB17): everyone sees who was asked and every answer, so nobody is tempted to fudge a roll
 function renderAskV() {
   var V = NETV ? S.askv : askView(sessOf().edit),
-    on = (ui.present || RO) && V && V.L && V.L.length,
+    me = typeof meC === "function" && ME && ME.p ? meC() : null,
+    // on a player link, a request for that player alone is already in their own banner just below
+    solo = me && V && V.L && V.L.length === 1 && V.L[0].n === me.name,
+    on = (ui.present || RO) && V && V.L && V.L.length && !solo,
     el = $("#askv");
   if (!el) {
     if (!on) return;

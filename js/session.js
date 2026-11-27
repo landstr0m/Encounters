@@ -502,7 +502,7 @@ function netReq(m) {
     var A = S.ask,
       r = null;
     if (m.v.t != null && /^-?\d{1,2}$/.test(String(m.v.t)) && +m.v.t >= -10 && +m.v.t <= 60) r = { t: +m.v.t };
-    else if (E.dc && A.dc && typeof m.v.p === "boolean") r = { p: m.v.p };
+    else if (m.v.p === false) r = { p: false }; // failing on purpose or automatically; a pass always comes with a total
     if (r) {
       if (r.t != null && A.dc) r.p = r.t >= A.dc;
       A.res = A.res || {};
@@ -601,7 +601,7 @@ function sessHTML() {
       ["init", "Initiative"],
       ["st", "Conditions"],
       ["rs", "Reactions and spell slots (spend only)"],
-      ["dc", "Show save DCs (players tap passed / failed)"],
+      ["dc", "Show save DCs to players"],
     ]
       .map(function (x) {
         return (
@@ -766,7 +766,7 @@ function renderMe() {
         renderMe(true);
         return;
       } else if (f === "askpf") {
-        meSend("asksv", { n: +b.dataset.n, p: b.dataset.v === "1" });
+        meSend("asksv", { n: +b.dataset.n, p: false });
       } else if (f === "askt") {
         var tv = (el.querySelector('[data-in="askt"]') || {}).value;
         if (tv === "" || tv == null || isNaN(+tv)) return;
@@ -889,7 +889,11 @@ function renderMe() {
           "</b> saving throw" +
           (ak.af ? ": you fail it automatically" : "") +
           "</div>" +
-          (ak.af ? "" : '<div class="askm">' + (ak.m == null ? "your bonus" : sgn(ak.m)) + "</div>") +
+          (ak.af
+            ? ""
+            : ak.m == null
+              ? '<div class="askn">add your ' + esc(ak.ab) + " save bonus</div>"
+              : '<div class="askm">' + sgn(ak.m) + "</div>") +
           (ak.dc ? '<div class="askdc">to beat <b>DC ' + ak.dc + "</b></div>" : "") +
           (ak.src ? "<small>" + esc(ak.src) + "</small>" : "") +
           (ak.r
@@ -899,20 +903,17 @@ function renderMe() {
               '</div><button data-f="askok" data-n="' +
               ak.n +
               '">OK</button>'
-            : (ak.dc && !ak.af
-                ? '<div class="askpf"><button class="add" data-f="askpf" data-v="1" data-n="' +
-                  ak.n +
-                  '">Passed</button><button class="danger" data-f="askpf" data-v="0" data-n="' +
-                  ak.n +
-                  '">Failed</button></div>'
-                : "") +
+            : // the roll's total, or failing on purpose / automatically; never a bare "passed" (Andrew, 27 Nov)
               (ak.af
-                ? '<button data-f="askok" data-n="' + ak.n + '">OK</button>'
-                : '<div class="mefield askt"><label for="askin">' +
-                  (ak.dc ? "Or your total" : "Your total") +
-                  '</label><input id="askin" class="mein" data-in="askt" type="number" inputmode="numeric" min="-10" max="60" placeholder="type"><button data-f="askt" data-i="askt" data-n="' +
+                ? ""
+                : '<div class="mefield askt"><label for="askin">Your total</label><input id="askin" class="mein" data-in="askt" type="number" inputmode="numeric" min="-10" max="60" placeholder="type"><button data-f="askt" data-i="askt" data-n="' +
                   ak.n +
-                  '">Send</button></div>')) +
+                  '">Send</button></div>') +
+              '<div class="askpf"><button class="danger" data-f="askpf" data-v="0" data-n="' +
+              ak.n +
+              '">' +
+              (ak.af ? "Fail (automatic)" : "Fail on purpose") +
+              "</button></div>") +
           "</div>"
         : "") +
       (turn ? '<div class="meturn' + (S.turnId === c.id ? " now" : "") + '">' + turn + "</div>" : "") +
@@ -928,6 +929,17 @@ function renderMe() {
       '</b></div><div class="ms"><small>Initiative</small><b>' +
       (c.init == null ? "\u2014" : c.init) +
       "</b></div></div>" +
+      // Player card order (27 Nov): who you are, what is urgent (death saves), statuses together (what you have, what you
+      // can switch), combat resources, HP, AC / initiative, and your saving throw record at the bottom.
+      (down && E.hp
+        ? '<div class="ds medeath"><div class="dsl"><span class="dl">Saves</span><span class="dsr">' +
+          dots("s", ds.s) +
+          '</span><span class="dl">Fails</span><span class="dsr">' +
+          dots("f", ds.f) +
+          "</span>" +
+          (ds.s >= 3 ? '<span class="stb">Stable</span>' : "") +
+          '</div><div class="dsb"><button data-f="ds" data-v="dsS">Success</button><button data-f="ds" data-v="dsF">Fail</button><button data-f="ds" data-v="ds20">Nat 20</button><button data-f="ds" data-v="ds1">Nat 1</button></div></div>'
+        : "") +
       // every status on the character, tap for its rule; concentration can be ended here, never started
       (c.conds.length
         ? '<div class="mest mechips">' +
@@ -956,14 +968,20 @@ function renderMe() {
               "</div>"
             : "")
         : "") +
-      (down && E.hp
-        ? '<div class="ds medeath"><div class="dsl"><span class="dl">Saves</span><span class="dsr">' +
-          dots("s", ds.s) +
-          '</span><span class="dl">Fails</span><span class="dsr">' +
-          dots("f", ds.f) +
-          "</span>" +
-          (ds.s >= 3 ? '<span class="stb">Stable</span>' : "") +
-          '</div><div class="dsb"><button data-f="ds" data-v="dsS">Success</button><button data-f="ds" data-v="dsF">Fail</button><button data-f="ds" data-v="ds20">Nat 20</button><button data-f="ds" data-v="ds1">Nat 1</button></div></div>'
+      (E.st
+        ? '<div class="mesec">Statuses you can switch</div><div class="mer mest">' +
+          PVOL.map(function (x) {
+            return (
+              '<button class="' +
+              (c.conds.indexOf(x) >= 0 ? "on" : "") +
+              '" data-f="cond" data-v="' +
+              esc(x) +
+              '">' +
+              esc(nm(x)) +
+              "</button>"
+            );
+          }).join("") +
+          "</div>"
         : "") +
       // reaction and spell slots (FB10, FB11): players can only spend them; they come back by the normal rules or from the DM
       ((E.rs || R) && c.hp > 0
@@ -985,8 +1003,6 @@ function renderMe() {
               "</div>"
             : "")
         : "") +
-      (c.svh && c.svh.length ? '<div class="mesec">Your saving throws</div>' + saveChart(c.svh) : "") +
-      (any || E.rs ? "" : '<div class="muted">The DM has not opened editing.</div>') +
       (E.hp || R
         ? '<div class="mesec">Heal yourself or add temp HP</div><div class="mewh"><div class="wheelbox"><div class="wheel" id="mewheel" aria-label="Amount wheel">' +
           WHEEL +
@@ -1020,21 +1036,8 @@ function renderMe() {
               '"><button data-f="init" data-i="init">Set initiative</button></div>'
             : "")
         : "") +
-      (E.st
-        ? '<div class="mesec">Statuses you can switch</div><div class="mer mest">' +
-          PVOL.map(function (x) {
-            return (
-              '<button class="' +
-              (c.conds.indexOf(x) >= 0 ? "on" : "") +
-              '" data-f="cond" data-v="' +
-              esc(x) +
-              '">' +
-              esc(nm(x)) +
-              "</button>"
-            );
-          }).join("") +
-          "</div>"
-        : "") +
+      (any || E.rs ? "" : '<div class="muted">The DM has not opened editing.</div>') +
+      (c.svh && c.svh.length ? '<div class="mesec">Your saving throws</div>' + saveChart(c.svh) : "") +
       "</div>";
   }
   el.innerHTML = h;
