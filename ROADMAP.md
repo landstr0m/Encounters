@@ -190,6 +190,11 @@ Score 0–5 against popular trackers (D&D Beyond Encounter Builder, Improved Ini
 
 DM pain points: tracking HP, conditions and durations ✅; forgotten triggers ✅; book flipping ✅ (cards, spells, conditions); flipping between sources ✅ (actions applied from the card); balancing encounters ✅ (XP); players not ready on their turn ❌ (idea: an "on deck" line in the table view); slow setup ✅ (party library, prepared encounters, imports).
 
+## Player link permissions by phase (waiting for table test 2, Andrew 27 Nov)
+Andrew's current routine: **AC** on once at the start of the session, **Initiative** on at the start of each combat, then **Reactions and spell slots**, **Conditions** and **HP** on during combat (HP possibly switched on only while players heal themselves).
+- 💡 **Auto-switch on Start combat** (only if the routine holds after the play test): starting combat turns AC and Initiative off and Conditions, Reactions and spell slots (and HP) on; ending combat puts the earlier settings back. Rests already open HP and slots by themselves (`restStart()`).
+- 💡 **Shield on / off** for players during combat, if AC changes a lot at the table: a one-tap +2 AC toggle on the player card (like a status, so the DM sees it and it can go back), instead of opening AC editing in combat.
+
 ## Scene layer: skill checks, social encounters, scenes and clues (ideas, Andrew 27 Nov)
 One layer for everything outside combat, built on what save requests already do (push a prompt to the table and phones, collect answers, show them in the open: `askSave()`, `S.ask`, `askView()`). Guiding principle: **guide the start, never close options.** The DM decides what is shown and when; players stay free to do anything not on the screen.
 - 💡 **Skill checks like saves:** skill proficiencies (and expertise) from Kanka / D&D Beyond; "📱 Ask for a Perception check" with each player's bonus, optional DC, totals and pass / fail on the table view, kept in a record like the saving throw record.
