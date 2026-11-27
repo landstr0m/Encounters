@@ -888,14 +888,6 @@ padEl.addEventListener("click", function (e) {
         );
       finishPad();
     }
-  } else if (a === "fxst") {
-    var fx2 = curFx();
-    if (fx2) {
-      snap(fx2.st);
-      var sk2 = fxApplyStatus(T, fx2);
-      toast("<b>" + esc(fx2.st) + "</b> applied" + (sk2.length ? " · immune: " + sk2.join(", ") : ""));
-      finishPad();
-    }
   } else if (a === "fxdone") {
     ui.fxRun = null;
     finishPad();
