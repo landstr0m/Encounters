@@ -1562,12 +1562,26 @@ div.spl small {
   flex-direction: column;
   gap: 4px;
 }
+.ds {
+  max-width: 260px;
+}
+/* death saves: "Saves" and "Fails" each on one row that never wraps, buttons in a 2 x 2 grid (laptop layout broke, 27 Nov) */
 .dsl {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
   align-items: center;
-  gap: 2px 4px;
+  gap: 4px 8px;
   font-size: 0.78rem;
+}
+.dsr {
+  display: inline-flex;
+  gap: 4px;
+  white-space: nowrap;
+}
+.dsl .stb {
+  grid-column: 1 / -1;
+  margin-left: 0;
 }
 .dl {
   font-weight: 700;
@@ -1576,8 +1590,9 @@ div.spl small {
   color: var(--muted);
   margin: 0 2px 0 6px;
 }
+.dl,
 .dl:first-child {
-  margin-left: 0;
+  margin: 0;
 }
 .dot {
   display: inline-block;
@@ -1606,8 +1621,8 @@ div.spl small {
   letter-spacing: 0.08em;
 }
 .dsb {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 4px;
 }
 .dsb button {
@@ -3086,9 +3101,74 @@ button {
 .medeath {
   margin-top: 8px;
 }
+.medeath {
+  max-width: none;
+}
 .medeath .dsb {
   display: flex;
   gap: 6px;
+}
+/* player card: values to read, entry boxes and buttons look different (27 Nov) */
+.mestats {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 6px;
+  margin-top: 8px;
+}
+.ms {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 4px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 6%, var(--surface));
+}
+.ms small {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.ms b {
+  font-family: var(--display);
+  font-size: 1.9rem;
+  line-height: 1.1;
+}
+.ms span {
+  font-size: 0.85rem;
+  color: var(--muted);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.mesec {
+  margin: 14px 0 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.mefield {
+  display: grid;
+  grid-template-columns: 1fr 84px 124px;
+  gap: 8px;
+  align-items: center;
+  margin-top: 6px;
+}
+.mefield label {
+  font-weight: 600;
+}
+.mein {
+  min-height: 44px;
+  text-align: center;
+  font-size: 1.15rem;
+  border: 2px dashed var(--line);
+  background: var(--bg);
+  border-radius: 8px;
+}
+.mefield button {
+  min-height: 44px;
 }
 .medeath .dsb button {
   flex: 1;
@@ -3130,6 +3210,36 @@ button {
 .feed .fi {
   padding: 4px 0;
   border-top: 1px solid var(--line);
+}
+.meask {
+  margin: 0 0 8px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 2px solid var(--bad);
+  background: color-mix(in srgb, var(--bad) 14%, var(--surface));
+  text-align: center;
+  font-size: 1.05rem;
+}
+.meask .askm {
+  font-family: var(--display);
+  font-size: 2.4rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.meask small {
+  display: block;
+  color: var(--muted);
+}
+.meask button {
+  margin-top: 8px;
+  min-height: 44px;
+  width: 100%;
+}
+.askrow {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
 }
 .mest button {
   flex: 0 1 auto;

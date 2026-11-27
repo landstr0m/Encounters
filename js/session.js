@@ -58,6 +58,14 @@ function tableSnap() {
           if (c.base != null) o.base = c.base;
           if (c.ds) o.ds = { s: c.ds.s, f: c.ds.f };
           o.rx = !!c.rx;
+          if (S.ask && S.ask.ids.indexOf(c.id) >= 0 && Date.now() - S.ask.at < 300000) {
+            var af =
+              S.ask.ab < 2 &&
+              ["Paralyzed", "Stunned", "Unconscious", "Petrified"].some(function (x) {
+                return c.conds.indexOf(x) >= 0;
+              });
+            o.ask = { n: S.ask.n, ab: ABF[S.ask.ab], m: pcSaveN(c, S.ask.ab), af: af, src: S.ask.src };
+          }
           var sp = pcSlots(libOf(c));
           if (sp.slots.length || sp.pact) o.sl = { s: sp.slots, p: sp.pact, u: Object.assign({}, c.slu || {}) };
         } else {
@@ -200,6 +208,39 @@ function meConcEnd(c) {
   var h = c.conds.indexOf("Holding a spell");
   if (h >= 0) c.conds.splice(h, 1);
   return ccEnd(c) || [];
+}
+// ---- Saving throw requests (FB15): the DM asks selected players to roll a save; their phones show the ability and their bonus ----
+var ABF = ["Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"];
+// A player's save bonus for ability i (0 = Str): from the sheet's saves, else ability modifier + proficiency; null if unknown
+function pcSaveN(c, i) {
+  var l = libOf(c),
+    k = AK[i];
+  if (!l) return null;
+  if (l.saves && l.saves[k] != null) return +l.saves[k];
+  if (l.abil && l.abil[k] != null) return Math.floor((l.abil[k] - 10) / 2) + ((l.saveProf || []).indexOf(k) >= 0 ? pcPb(l) : 0);
+  return null;
+}
+// Send the request to the selected players (or all players in T); src names the action that needs it. Cleared on the next turn.
+function askSave(T, i, src) {
+  var P = T.filter(function (c) {
+    return c.kind === "pc" && !isPcDead(c);
+  });
+  if (!P.length) return "Select one or more players first.";
+  S.askN = (S.askN || 0) + 1;
+  S.ask = {
+    n: S.askN,
+    ab: i,
+    ids: P.map(function (c) {
+      return c.id;
+    }),
+    at: Date.now(),
+    src: String(src || "").slice(0, 60),
+  };
+  var who = P.map(function (c) {
+    return esc(c.name);
+  }).join(", ");
+  logAdd("Asked " + who + " for a " + ABF[i] + " save" + (src ? " (" + esc(src) + ")" : ""));
+  return "\ud83d\udcf1 Asked " + who + " for a <b>" + ABF[i] + "</b> saving throw on their phones.";
 }
 // A player link asked for a change (HP, AC, initiative, condition): check the key and the DM's toggles, then apply it without an undo step.
 function netReq(m) {
@@ -506,6 +547,10 @@ function renderMe() {
       } else if (f === "conc") {
         if (!confirm("End your concentration? Effects you are keeping up end too.")) return;
         meSend("conc", "end");
+      } else if (f === "askok") {
+        ui.askSeen = +b.dataset.n; // only hides it on this phone
+        renderMe(true);
+        return;
       } else if (f === "ds") meSend("ds", b.dataset.v);
       else if (f === "rx") meSend("rx", "use");
       else if (f === "slot") meSend("slot", b.dataset.v);
@@ -594,20 +639,39 @@ function renderMe() {
               : '<span class="pip" aria-label="used"></span>';
         return o;
       };
+    var ak = c.ask && ui.askSeen !== c.ask.n ? c.ask : null;
+    if (ak && ui.askBuzz !== ak.n) {
+      ui.askBuzz = ak.n;
+      try {
+        if (navigator.vibrate) navigator.vibrate([150, 80, 150]);
+      } catch (e) {}
+    }
     h +=
+      (ak
+        ? '<div class="meask" role="alert"><div><b>\ud83c\udfaf Targeted!</b> Make a <b>' +
+          esc(ak.ab) +
+          "</b> saving throw" +
+          (ak.af ? ": you fail it automatically" : "") +
+          "</div>" +
+          (ak.af ? "" : '<div class="askm">' + (ak.m == null ? "your bonus" : sgn(ak.m)) + "</div>") +
+          (ak.src ? "<small>" + esc(ak.src) + "</small>" : "") +
+          '<button data-f="askok" data-n="' +
+          ak.n +
+          '">Rolled \u2014 tell the DM your total</button></div>'
+        : "") +
       (turn ? '<div class="meturn' + (S.turnId === c.id ? " now" : "") + '">' + turn + "</div>" : "") +
       '<div class="mec"><div class="meh"><b>' +
       esc(c.name) +
-      "</b><span>HP <b>" +
+      '</b></div><div class="mestats"><div class="ms"><small>HP</small><b>' +
       c.hp +
-      "</b> / " +
+      "</b><span>/ " +
       c.max +
-      (c.temp ? " <small>+" + c.temp + " temp</small>" : "") +
-      "</span><span>AC <b>" +
+      (c.temp ? " +" + c.temp + " temp" : "") +
+      '</span></div><div class="ms"><small>AC</small><b>' +
       c.ac +
-      "</b></span><span>Init <b>" +
-      (c.init == null ? "—" : c.init) +
-      "</b></span></div>" +
+      '</b></div><div class="ms"><small>Initiative</small><b>' +
+      (c.init == null ? "\u2014" : c.init) +
+      "</b></div></div>" +
       // every status on the character, tap for its rule; concentration can be ended here, never started
       (c.conds.length
         ? '<div class="mest mechips">' +
@@ -637,16 +701,17 @@ function renderMe() {
             : "")
         : "") +
       (down && E.hp
-        ? '<div class="ds medeath"><div class="dsl"><span class="dl">Saves</span>' +
+        ? '<div class="ds medeath"><div class="dsl"><span class="dl">Saves</span><span class="dsr">' +
           dots("s", ds.s) +
-          '<span class="dl">Fails</span>' +
+          '</span><span class="dl">Fails</span><span class="dsr">' +
           dots("f", ds.f) +
+          "</span>" +
           (ds.s >= 3 ? '<span class="stb">Stable</span>' : "") +
           '</div><div class="dsb"><button data-f="ds" data-v="dsS">Success</button><button data-f="ds" data-v="dsF">Fail</button><button data-f="ds" data-v="ds20">Nat 20</button><button data-f="ds" data-v="ds1">Nat 1</button></div></div>'
         : "") +
       // reaction and spell slots (FB10, FB11): players can only spend them; they come back by the normal rules or from the DM
       (E.rs && c.hp > 0
-        ? '<div class="mer mers">' +
+        ? '<div class="mesec">Reaction and spell slots</div><div class="mer mers">' +
           (rxBlocked(c)
             ? '<span class="rxu">No reactions</span>'
             : c.rx
@@ -666,7 +731,7 @@ function renderMe() {
         : "") +
       (any || E.rs ? "" : '<div class="muted">The DM has not opened editing.</div>') +
       (E.hp
-        ? '<div class="mewh"><div class="wheelbox"><div class="wheel" id="mewheel" aria-label="Amount wheel">' +
+        ? '<div class="mesec">Change your HP</div><div class="mewh"><div class="wheelbox"><div class="wheel" id="mewheel" aria-label="Amount wheel">' +
           WHEEL +
           '</div><div class="wband"></div><div class="wfade t"></div><div class="wfade b"></div><input class="amtin" id="meamtin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="' +
           (ui.meAmt || 0) +
@@ -679,18 +744,18 @@ function renderMe() {
           meApplyLabel() +
           "</button></div>"
         : "") +
+      // one line per value: label, entry box, its own Set button (players mixed up boxes and buttons, 27 Nov)
       (E.ac || E.init
-        ? '<div class="mer">' +
+        ? '<div class="mesec">Change your AC or initiative</div>' +
           (E.ac
-            ? '<input data-in="ac" type="number" inputmode="numeric" min="1" max="40" placeholder="AC" aria-label="AC"><button data-f="ac" data-i="ac">Set AC</button>'
+            ? '<div class="mefield"><label for="meac">New AC</label><input id="meac" class="mein" data-in="ac" type="number" inputmode="numeric" min="1" max="40" placeholder="type"><button data-f="ac" data-i="ac">Set AC</button></div>'
             : "") +
           (E.init
-            ? '<input data-in="init" type="number" inputmode="numeric" min="-4" max="49" placeholder="Init" aria-label="Initiative"><button data-f="init" data-i="init">Set initiative</button>'
-            : "") +
-          "</div>"
+            ? '<div class="mefield"><label for="meinit">New initiative</label><input id="meinit" class="mein" data-in="init" type="number" inputmode="numeric" min="-4" max="49" placeholder="type"><button data-f="init" data-i="init">Set initiative</button></div>'
+            : "")
         : "") +
       (E.st
-        ? '<div class="mer mest">' +
+        ? '<div class="mesec">Statuses you can switch</div><div class="mer mest">' +
           PVOL.map(function (x) {
             return (
               '<button class="' +

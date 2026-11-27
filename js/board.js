@@ -335,6 +335,16 @@ function renderTurn() {
   el.innerHTML = h;
 }
 
+// A save request can go out when the remote session runs and a living player is among the targets
+function askOK(T) {
+  return (
+    S.sess &&
+    S.sess.on &&
+    T.some(function (c) {
+      return c.kind === "pc" && !isPcDead(c);
+    })
+  );
+}
 // Defences drawer (toolbar 🛡): every creature on one line: AC, the chosen saving throw, resistances / immunities / vulnerabilities.
 function defHTML() {
   var k = ui.dsv == null ? 1 : ui.dsv,
@@ -398,9 +408,19 @@ function defHTML() {
       "</span></div>"
     );
   };
+  var sel = S.list.filter(function (c) {
+    return ui.sel[c.id];
+  });
   return (
     '<div class="defs">' +
     seg +
+    (askOK(sel)
+      ? '<div class="row"><button data-act="asksave" data-n="' +
+        k +
+        '">\ud83d\udcf1 Ask selected players for a ' +
+        ABS[k] +
+        " save</button></div>"
+      : "") +
     '<p class="muted" style="margin:0 0 6px;font-size:.85rem">Tap creatures to select them; ✕ closes and keeps them selected for the pad. Stat block / Edit show the last one tapped.</p>' +
     (L.length ? L.map(row).join("") : '<p class="muted">No creatures in the encounter yet.</p>') +
     "</div>"
@@ -1170,8 +1190,19 @@ function renderPad() {
             '">' +
             (ui.more ? "Less \u25b4" : "More \u25be") +
             "</button>") +
+        // FB15: during an action with a save, players among the targets can be asked on their phones
+        (ui.act && ui.act.d && ui.act.d.save && askOK(T)
+          ? '<button data-act="asksave" data-n="' + ui.act.d.save.ab + '">\ud83d\udcf1 Ask for ' + ABS[ui.act.d.save.ab] + " save</button>"
+          : "") +
         (ui.more && !ui.act
-          ? '<button data-act="padhp" data-k="maxreset">Reset max</button><button data-act="padgroup">' +
+          ? (askOK(T)
+              ? '<span class="askrow"><span class="muted">\ud83d\udcf1 Ask for a save:</span>' +
+                ABS.map(function (a, i) {
+                  return '<button data-act="asksave" data-n="' + i + '">' + a + "</button>";
+                }).join("") +
+                "</span>"
+              : "") +
+            '<button data-act="padhp" data-k="maxreset">Reset max</button><button data-act="padgroup">' +
             (T.some(function (c) {
               return c.cg;
             }) &&

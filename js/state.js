@@ -204,6 +204,7 @@ function nextTurn() {
       x.msp = {};
     });
   S.tc = (S.tc || 0) + 1;
+  S.ask = null; // save requests on players' phones last until the next turn
   var nx = O[r.i];
   nx.rx = false;
   nx.la = 0;
@@ -814,10 +815,11 @@ function dsHTML(c) {
     return s;
   }
   return (
-    '<div class="ds"><div class="dsl"><span class="dl">Saves</span>' +
+    '<div class="ds"><div class="dsl"><span class="dl">Saves</span><span class="dsr">' +
     dots("s", ds.s) +
-    '<span class="dl">Fails</span>' +
+    '</span><span class="dl">Fails</span><span class="dsr">' +
     dots("f", ds.f) +
+    "</span>" +
     (ds.s >= 3 ? '<span class="stb">Stable</span>' : "") +
     "</div>" +
     '<div class="dsb"><button data-act="dsS">Success</button><button data-act="dsF">Fail</button><button data-act="ds20">Nat 20</button><button data-act="ds1">Nat 1</button></div></div>'
