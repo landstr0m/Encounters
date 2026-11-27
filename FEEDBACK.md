@@ -1,0 +1,10 @@
+# Feedback log
+
+Findings from real use, logged as they come up; built later. Newest session first. Bugs still go in `BUGS.md`; a finding that turns out to be a bug moves there and keeps its ID in the note.
+
+## 2026-11-27 - Preparing an encounter (Andrew)
+
+| # | What happened | What was wanted | Notes / status |
+|---|---------------|-----------------|----------------|
+| FB1 | Couldn't find the monster namer while building an encounter by hand with the "Add" button | Find the namer where monsters are added | The switch exists but is hidden at Data → Encounters → Encounter generator → "More options", although it applies to every group added (`addMon()`), not only generated ones. Open: move it near Add |
+| FB2 | No way to give a group its own base name: wanted to add Scouts but name them "Lizardfolk" | Fixed part chosen by the DM ("Lizardfolk") plus a varying adjective ("Bold Lizardfolk", "Scarred Lizardfolk") | Today the namer always uses the stat-block name (`adjName(m.name)`), and ✎ renames only one combatant at a time. Open: a base name per group when adding |
