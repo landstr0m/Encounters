@@ -26,17 +26,14 @@ function renderBar() {
       : "") +
     '<span class="spacer"></span>' +
     '<button class="dmonly" data-act="openadd" aria-label="Add"><span class="ic">＋</span><span class="tx"> Add</span></button>' +
-    '<button class="dmonly' +
+    // 📡 opens the Data menu (Session, Sources, Backup; 27 Nov: always shown, replaces the short-lived 🗂 Data); its border shows the session state
+    '<button class="dmonly sessb s-' +
+    (S.sess && S.sess.on ? NET.st : "off") +
     (ui.drawer && ui.dmode === "data" ? " on" : "") +
-    '" data-act="opendata" title="Data: session, sources and backup" aria-label="Data"><span class="ic">🗂</span><span class="tx"> Data</span></button>' +
+    '" data-act="sessopen" aria-label="Data and session" title="Data: session (links, player permissions), sources and backup"><span class="ic">📡</span></button>' +
     '<button class="dmonly' +
     (ui.drawer && ui.dmode === "def" ? " on" : "") +
     '" data-act="saves" title="Defences: AC, saving throws, resistances and immunities of every creature" aria-label="Defences"><span class="ic">🛡</span><span class="tx"> Defences</span></button>' +
-    (S.sess && S.sess.on
-      ? '<button class="dmonly sessb s-' +
-        NET.st +
-        '" data-act="sessopen" aria-label="Remote session" title="Remote session: links and what players may change"><span class="ic">📡</span></button>'
-      : "") +
     '<button data-act="present" aria-label="Table view"><span class="ic">🖥</span><span class="tx"> ' +
     (ui.present ? "Exit table view" : "Table view") +
     "</span></button>" +

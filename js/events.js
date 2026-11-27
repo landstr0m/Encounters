@@ -41,13 +41,6 @@ $("#bar").addEventListener("click", function (e) {
       ui.dmode = "add";
       if (S.tab === "def" || S.tab === "data") S.tab = "add";
     }
-  } else if (a === "opendata") {
-    if (ui.drawer && ui.dmode === "data")
-      ui.drawer = false; // Data again closes it
-    else openData("sess");
-    save();
-    renderAll();
-    return;
   } else if (a === "saves") {
     if (ui.drawer && ui.dmode === "def") ui.drawer = false;
     else {
@@ -59,8 +52,8 @@ $("#bar").addEventListener("click", function (e) {
     renderAll();
     return;
   } else if (a === "sessopen") {
-    if (ui.drawer && S.tab === "data" && S.dsec === "sess") {
-      ui.drawer = false; // 📡 again closes it
+    if (ui.drawer && ui.dmode === "data") {
+      ui.drawer = false; // 📡 again closes the Data menu
       renderAll();
       return;
     }

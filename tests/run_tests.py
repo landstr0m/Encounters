@@ -1582,7 +1582,7 @@ def visibility_core_controls(b):
         for w, h, dev in [(390, 844, "phone"), (1024, 768, "iPad"), (1366, 768, "laptop")]:
             a.pg.set_viewport_size({"width": w, "height": h})
             a.e("ui.drawer=false;ui.sel={};ui.act=null;renderAll();scrollTo(0,0)")
-            for sel in ['[data-act="next"]', '[data-act="undo"]', '[data-act="openadd"]', '[data-act="opendata"]', '#turn']:
+            for sel in ['[data-act="next"]', '[data-act="undo"]', '[data-act="openadd"]', '[data-act="sessopen"]', '#turn']:
                 r = a.pg.evaluate(VIS_JS, sel); check(r[0] == "ok", f"{th} {dev}: {sel} {r}")
             # a target selected: the pad's Apply and the selected row stay reachable
             a.e(f"ui.sel={{}};ui.sel[{g[0]}]=true;renderAll()")
@@ -2287,10 +2287,10 @@ def folding_data_cards(b):
     a.mon("mm-goblin-warrior", 2); a.e("S.list.forEach(function(c){c.init=0});renderAll()")
     a.click('#drawer [data-act="reinit"]'); check(a.e("S.list.every(function(c){return c.init!==0})"), "Reroll monster initiative now")
     a.click('#drawer [data-act="tab"][data-t="enc"]'); check(not a.e("ui.drawer"), "tapping the open Encounters tab closes the drawer")
-    a.click('#bar [data-act="opendata"]')
+    a.click('#bar [data-act="sessopen"]')
     eq([x.get_attribute("data-k") for x in a.pg.query_selector_all("#drawer .dcard.fold.on")], ["perm", "rest", "links"], "Session: Player permissions, Rest and links open, the rest folded")
     a.click('#drawer [data-act="dsec"][data-s="sess"]'); check(not a.e("ui.drawer"), "tapping the open Session tab closes the drawer")
-    a.click('#bar [data-act="opendata"]'); a.e("document.querySelector('#bar [data-act=opendata]').click()")  # the drawer can cover the toolbar
+    a.click('#bar [data-act="sessopen"]'); a.e("document.querySelector('#bar [data-act=sessopen]').click()")  # the drawer can cover the toolbar
     check(not a.e("ui.drawer"), "Data again closes it")
     a.click('[data-act="openadd"]'); a.e("S.tab='add';renderDrawer()")
     a.e("document.querySelector('#bar [data-act=openadd],[data-act=openadd]').click()")  # the drawer can cover the toolbar
@@ -2439,7 +2439,7 @@ def treasure_split_and_discord(b):
 def data_tab_sections(b):
     # Data menu (toolbar Data, 27 Nov): Session, Sources, Backup as its tabs; Encounters is a tab of the Add menu
     a = App(b); a.pc("Aer")
-    a.click('#bar [data-act="opendata"]')
+    a.click('#bar [data-act="sessopen"]')
     eq(a.pg.locator('#drawer .dh button').all_inner_texts(), ["Session", "Sources", "Backup"], "Data menu tabs")
     eq(a.e("dataSec()"), "sess", "Data opens on Session")
     check(not a.pg.query_selector('#drawer [data-act="close"]'), "no Close button")
@@ -2454,7 +2454,7 @@ def data_tab_sections(b):
         if sec == "enc":
             a.click('#drawer [data-act="tab"][data-t="enc"]'); tab = '#drawer [data-t="enc"]'
         else:
-            if a.e("ui.dmode") != "data": a.click('#drawer .dh .tab.on'); a.click('#bar [data-act="opendata"]')
+            if a.e("ui.dmode") != "data": a.click('#drawer .dh .tab.on'); a.click('#bar [data-act="sessopen"]')
             if a.e("dataSec()") != sec: a.click(f'#drawer [data-act="dsec"][data-s="{sec}"]')
             tab = f'#drawer [data-s="{sec}"]'
         eq([t.strip(" \n\u25be\u25b8") for t in a.pg.locator('.dcard h3').all_inner_texts()], titles, f"{sec}: cards")
