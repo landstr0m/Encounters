@@ -110,9 +110,7 @@ function useAct(c, A, key, on) {
 }
 // Spend what an action uses (the old one-tap behaviour); how = {a: use|unuse|mpip|ray|mrep, i: card key, q: pool, d: +1/-1, r: ray row}
 function doHow(c, how) {
-  var mm = MON.find(function (x) {
-    return x.id === c.monId;
-  });
+  var mm = monFor(c);
   if (!mm) return;
   var A = actsOf(mm),
     P = mPools(A),
@@ -203,9 +201,7 @@ function doHow(c, how) {
 // ui.act = {id: attacker, how, d: parsed attack/save, n: name}; ui.out = {targetId: 'miss' | 'save' | 'rsave'} (default hit / failed).
 function actStart(c, how) {
   if (!(how.a === "use" || (how.a === "mpip" && +how.d > 0) || (how.a === "mrep" && +how.d > 0) || how.a === "ray")) return false;
-  var mm = MON.find(function (x) {
-    return x.id === c.monId;
-  });
+  var mm = monFor(c);
   if (!mm) return false;
   var A = actsOf(mm),
     P = mPools(A),
@@ -1244,9 +1240,7 @@ function rxOpts(t) {
       if (["Absorb Elements", "Hellish Rebuke", "Silvery Barbs"].indexOf(x) >= 0) o.push({ n: x });
     });
   } else {
-    var m = MON.find(function (x) {
-      return x.id === t.monId;
-    });
+    var m = monFor(t);
     (m
       ? actsOf(m).filter(function (p) {
           return p.sec === "r";

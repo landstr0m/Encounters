@@ -1872,6 +1872,38 @@ def effect_edit_from_board(b):
 
 
 @test
+def added_actions_are_usable(b):
+    """FB6: actions added with ✎ (monsters and players) become cards with Use, typed loosely; "Reads as" shows what was understood."""
+    a = App(b)
+    g = a.mon("mm-goblin-warrior")[0]; h = a.pc("Hero")
+    # loose typing: "+4 to hit", dice without the average, lower-case type
+    eq(a.e("exNorm('+4 to hit, range 150/600 ft. Hit: 1d8+2 piercing')"),
+       "Ranged Attack Roll: +4, range 150/600 ft. Hit: 6 (1d8 + 2) Piercing damage", "typing slips are read the stat-block way")
+    eq(a.e("exReads({t:'a',n:'Longbow',d:'+4 to hit, range 150/600 ft. Hit: 1d8+2 piercing'})"), "Attack +4 (ranged) · Hit: 1d8+2 piercing", "Reads as")
+    check(a.e("exReads({t:'a',n:'Wave',d:'it waves'})").startswith("Text only"), "plain text says so and shows the format")
+    a.e(f"findC({g}).x=[{{t:'a',n:'Longbow',d:'+4 to hit, range 150/600 ft. Hit: 1d8+2 piercing'}},{{t:'b',n:'Fire Spit (Recharge 5-6)',d:'Dexterity Saving Throw: DC 12. Failure: 2d6 fire damage. Success: Half damage.'}}]")
+    A = a.j(f"actsOf(monFor(findC({g}))).map(function(p){{return [p.key,p.n,p.kind,p.rech]}})")
+    check(["a2", "Longbow", "atk", None] in A and ["b1", "Fire Spit", "save", "5–6"] in A and A[0][1] == "Scimitar", f"added after the stat block's own: {A}")
+    a.e(f"findC({g}).hideBase=true"); eq(a.j(f"actsOf(monFor(findC({g}))).map(function(p){{return p.n}})"), ["Longbow", "Fire Spit"], "hide the stat block's actions")
+    a.e(f"findC({g}).hideBase=false;findC({h}).x=[{{t:'a',n:'Shortsword',d:'Melee Attack Roll: +5, reach 5 ft. Hit: 1d6+3 Piercing'}}]")
+    a.e(f"S.list.forEach(function(c){{c.init=c.id==={g}?20:5}});renderBoard()")
+    a.click('[data-act="next"]'); a.e("ui.cardOpen=true;renderBoard()")
+    check(a.pg.query_selector('#turn [data-act="use"][data-i="a2"]') and "Longbow" in a.pg.inner_text("#turn"), "monster turn card: Use on the added Longbow")
+    a.click('#turn [data-act="use"][data-i="a2"]'); eq(a.e("ui.act && ui.act.n"), "Longbow", "Use starts targeting like a stat-block attack")
+    a.e("ui.act=null;renderPad()")
+    a.click('[data-act="next"]'); eq(a.e("S.turnId"), h, "player's turn")
+    a.e("ui.cardOpen=true;renderBoard()")
+    check(a.pg.query_selector('#turn [data-act="use"][data-i="a0"]') and "Shortsword" in a.pg.inner_text("#turn"), "player turn card: Use on the added Shortsword")
+    a.click('#turn [data-act="use"][data-i="a0"]'); eq(a.e("ui.act && ui.act.n"), "Shortsword", "player attack starts targeting")
+    a.e("ui.act=null;renderPad()")
+    # editor: Reads as follows typing
+    a.e(f"S.edit={g};S.tab='edit';ui.drawer=true;renderDrawer()")
+    a.pg.fill('#drawer textarea[data-ex="d"][data-i="0"]', "+6 to hit, reach 5 ft. Hit: 2d6 slashing")
+    eq(a.pg.inner_text("#exr0"), "Attack +6 (melee) · Hit: 2d6 slashing", "Reads as updates while typing")
+    eq(a.errors, [], "errors:")
+
+
+@test
 def encounter_generator_and_namer(b):
     """Data tab: themed random encounter inside the party's XP budget; adjective names for groups."""
     a = App(b, 1024, 768)

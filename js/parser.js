@@ -348,6 +348,102 @@ function actsOf(m) {
   });
   return m._acts;
 }
+// ---- Added actions (FB6): extras typed in ✎ become real actions, with Use buttons, like stat-block actions ----
+// exNorm(text): forgiving reading of what a DM types, so small slips still parse: lower-case damage types, dice
+// without the average ("1d8+3 slashing" → "7 (1d8+3) Slashing"), and "+4 to hit" without "Melee Attack Roll:".
+var EXDT = "(acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder)";
+function exNorm(t) {
+  t = String(t || "").trim();
+  t = t.replace(new RegExp("\\b" + EXDT + "\\b(?= damage)", "gi"), function (w) {
+    return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+  });
+  t = t.replace(new RegExp("\\b" + EXDT + "\\b(?!\\s+damage)(?=\\s*(?:[.,;]|$))", "gi"), function (w, x, off, all) {
+    // "Hit: 7 (1d8+3) slashing." → add the missing word "damage" only right after a damage amount
+    return /\d\)?\s*$/.test(all.slice(0, off)) ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() + " damage" : w;
+  });
+  t = t.replace(/(^|[^(\d])(\d+)d(\d+)(?:\s*([+−-])\s*(\d+))?(?=\s+[A-Z][a-z]+ damage)/g, function (all, pre, n, sz, sg, md) {
+    var avg = Math.floor((+n * (+sz + 1)) / 2) + (md ? (sg === "+" ? 1 : -1) * +md : 0);
+    return pre + Math.max(1, avg) + " (" + n + "d" + sz + (md ? " " + (sg === "+" ? "+" : "−") + " " + md : "") + ")";
+  });
+  if (!/Attack Roll|Weapon Attack|Spell Attack|Saving Throw/i.test(t)) {
+    var h = t.match(/^([+−-]\d+)\s*to hit\s*,?\s*/i);
+    if (h) t = (/range \d/i.test(t) && !/reach \d/i.test(t) ? "Ranged" : "Melee") + " Attack Roll: " + h[1] + ", " + t.slice(h[0].length);
+  }
+  return t;
+}
+// The stat block a creature acts with: its own (MON) plus its added actions, or only the added ones with hideBase.
+// Players get a small stat block made of their added actions. Cached per creature until its extras change.
+var MFOR = {};
+function monFor(c) {
+  if (!c) return null;
+  var m =
+    c.monId &&
+    MON.find(function (x) {
+      return x.id === c.monId;
+    });
+  var X = (c.x || []).filter(function (x) {
+    return SECF[x.t] && x.t !== "l" && (x.n || x.d);
+  });
+  if (!X.length && !(m && c.hideBase)) return m || null;
+  var sig = JSON.stringify([c.monId || "", !!c.hideBase, X, m ? MON.length : 0]);
+  if (MFOR[c.id] && MFOR[c.id].sig === sig) return MFOR[c.id].m;
+  var b = m || { id: "pc-" + c.id, name: c.name, abil: [10, 10, 10, 10, 10, 10], traits: [], extra: [], speed: "", cr: "" };
+  var o = Object.assign({}, b, { _acts: null });
+  ["a", "b", "r"].forEach(function (k) {
+    o[SECF[k]] = m && !c.hideBase ? (m[SECF[k]] || []).slice() : [];
+  });
+  o.leg = (m && m.leg) || [];
+  X.forEach(function (x) {
+    o[SECF[x.t]].push([x.n || "Extra", exNorm(x.d)]);
+  });
+  delete o._acts;
+  MFOR[c.id] = { sig: sig, m: o };
+  return o;
+}
+// "Reads as" line under an added action in ✎: what the app understood, so a typo shows before combat.
+function exReads(x) {
+  if (!x || x.t === "t") return "";
+  if (!x.n && !x.d) return "";
+  var p = parseAct(x.n || "Extra", exNorm(x.d), x.t),
+    dm = function (L) {
+      return L.map(function (d) {
+        return (d.dice || d.avg) + " " + (d.type || (d.choice || []).join(" or "));
+      }).join(" + ");
+    },
+    cn = function (L) {
+      return L.length ? " · " + L.map(nm).join(", ") : "";
+    },
+    lim = (p.rech ? " · Recharge " + (p.rech === "rest" ? "on rest" : p.rech) : "") + (p.uses ? " · " + p.uses.n + "/Day" : "");
+  if (p.kind === "atk")
+    return (
+      "Attack " +
+      sgn(p.atk.bonus) +
+      " (" +
+      p.atk.type +
+      ")" +
+      (p.dmg.length ? " · Hit: " + dm(p.dmg) : " · no damage found") +
+      cn(p.conds) +
+      lim
+    );
+  if (p.kind === "save")
+    return (
+      AB[p.save.ab] +
+      " save DC " +
+      p.save.dc +
+      (p.dmg.length ? " · Fail: " + dm(p.dmg) : "") +
+      cn(p.conds) +
+      (p.succ === "half" ? " · Success: half" : "") +
+      lim
+    );
+  if (p.kind === "cast" || p.kind === "spell") return "Spell" + lim;
+  if (p.kind === "multi") return "Multiattack";
+  return (
+    "Text only: Use marks it as used" +
+    (p.dmg.length ? " · damage " + dm(p.dmg) : "") +
+    lim +
+    '. For an attack write e.g. "Melee Attack Roll: +4, reach 5 ft. Hit: 1d8+3 Slashing"; for a save "Dexterity Saving Throw: DC 13. Failure: 2d6 Fire damage. Success: Half damage."'
+  );
+}
 // ---- Stage B: cards built from the parsed actions (turn card and stat block share these) ----
 var SECF = { a: "actions", b: "bonus", r: "react", l: "leg" };
 function rawOf(m, p) {

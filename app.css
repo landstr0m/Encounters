@@ -572,6 +572,9 @@ button.danger.armed {
   .num {
     width: 42px;
   }
+  .exr {
+    margin: 2px 0 6px;
+  }
   .addnm {
     flex-wrap: wrap;
   }

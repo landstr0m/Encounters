@@ -189,9 +189,10 @@ function renderTurn() {
   if (ui.cardOpen && pb) h += pb;
   if (ui.cardOpen && (m || X.length)) {
     var acts = [],
-      SL = { a: "", b: "Bonus", r: "Reaction" };
-    if (m && !c.hideBase) {
-      var A = actsOf(m).filter(function (p) {
+      SL = { a: "", b: "Bonus", r: "Reaction" },
+      am = monFor(c); // stat block plus added actions (FB6): added actions get cards and Use buttons too
+    if (am) {
+      var A = actsOf(am).filter(function (p) {
           return p.sec !== "l";
         }),
         P = mPools(A),
@@ -220,7 +221,7 @@ function renderTurn() {
         '<div class="acts2">' +
         vis
           .map(function (x) {
-            return tcCard(c, m, x[0], SL[x[0].sec], [], 0, x[1], P);
+            return tcCard(c, am, x[0], SL[x[0].sec], [], 0, x[1], P);
           })
           .join("") +
         "</div>";
@@ -280,9 +281,9 @@ function renderTurn() {
           "</button></div>";
       }
     }
+    // Added actions are now cards from monFor() above; only an entry of an unknown type stays a plain note here.
     X.forEach(function (x, i) {
-      if (x.t !== "t" && (x.n || x.d) && (ui.showAll || !resUsed(c, x.t)))
-        acts.push(["x" + i, { a: "Extra", b: "Bonus · extra", r: "Reaction · extra" }[x.t] || "Extra", [x.n || "Extra", x.d || ""], 1]);
+      if (!SECF[x.t] && x.t !== "t" && (x.n || x.d)) acts.push(["x" + i, "Extra", [x.n || "Extra", x.d || ""], 1]);
     });
     if (acts.length)
       h +=

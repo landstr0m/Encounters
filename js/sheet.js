@@ -272,9 +272,11 @@ function editHTML() {
         '" aria-label="Delete entry">×</button></div>' +
         '<textarea data-ex="d" data-i="' +
         i +
-        '" rows="2" maxlength="1000" placeholder="e.g. +4, range 150/600 ft. Hit: 6 (1d8+2) piercing. Write Recharge 5-6 in the name to get a Ready/Spent toggle.">' +
+        '" rows="2" maxlength="1000" placeholder="e.g. Ranged Attack Roll: +4, range 150/600 ft. Hit: 1d8+2 Piercing. Or: Dexterity Saving Throw: DC 13. Failure: 2d6 Fire damage. Success: Half damage. Add (Recharge 5-6) or (1/Day) to the name.">' +
         esc(x.d || "") +
-        "</textarea></div>"
+        "</textarea>" +
+        (x.t === "t" ? "" : '<div class="exr meta" id="exr' + i + '">' + esc(exReads(x)) + "</div>") +
+        "</div>"
       );
     }).join("") +
     '<div class="row"><button class="add" data-act="exadd" style="flex:1">+ Add entry</button></div>' +

@@ -289,9 +289,7 @@ $("#turn").addEventListener("click", function (e) {
     var how = { a: a, i: b.dataset.i, q: b.dataset.q, d: b.dataset.d, r: b.dataset.r };
     if (!actStart(c, how)) doHow(c, how);
   } else if (a === "cast") {
-    var ms = MON.find(function (x) {
-      return x.id === c.monId;
-    });
+    var ms = monFor(c);
     if (ms) {
       var A2 = actsOf(ms),
         ps = A2.find(function (x) {
@@ -1515,7 +1513,13 @@ dr.addEventListener("input", function (e) {
   if (t.id === "monurl" || t.id === "mongkey")
     ui[t.id] = t.value; // typed text survives a redraw of the Data tab
   else if (t.id === "asname") ui.asName = t.value;
-  else if (t.id === "search") {
+  else if (t.dataset.ex === "n" || t.dataset.ex === "d") {
+    // FB6: the "Reads as" line follows the typing; the value itself is stored on change, as before
+    var xc = findC(S.edit),
+      xx = xc && (xc.x || [])[+t.dataset.i],
+      xr = document.getElementById("exr" + t.dataset.i);
+    if (xx && xr) xr.textContent = exReads(Object.assign({}, xx, t.dataset.ex === "n" ? { n: t.value } : { d: t.value }));
+  } else if (t.id === "search") {
     ui.q = t.value;
     $("#results").innerHTML = resultsHTML();
   } else if (t.id === "pq") {
