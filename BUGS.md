@@ -2,6 +2,12 @@
 
 Newest first. Run `python tests/run_tests.py` after every change (see the README).
 
+## 2026-11-27 - Pad: More hidden during attacks, Apply squeezed
+
+| # | Finding | Cause | Fix / status |
+|---|---------|-------|--------------|
+| P1 | During an attack the pad had no More, so save requests could not be sent; a long Apply text ("7 piercing damage + Grappled + Poisoned + Paralyzed") squeezed the buttons on the laptop | More was only drawn outside actions; Apply sat in the narrow column next to the wheels | More stays during actions (save requests: the action's own or rider save first, then Str to Cha); Apply and the save answers get a full-width row under the wheels. Rider saves: Passed = hit but saved, a marked miss stays a miss (`actSave()`, `S.ask.rider`). Checks in `remote_session_links` |
+
 ## 2026-11-27 - Combat log did not download
 
 | # | Finding | Cause | Fix / status |

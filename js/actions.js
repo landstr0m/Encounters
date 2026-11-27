@@ -497,6 +497,10 @@ function legRef(m, A, p) {
   var spl = q.kind === "spell" ? (t.match(/to cast ([A-Z][A-Za-z’' ]+?)(?: \(|[,.]|$)/) || [])[1] : null;
   return { q: q, cnt: cnt, spell: spl };
 }
+// The save a running action asks for: its own save, or the rider save after a hit ("then DC 10 Con save")
+function actSave(a) {
+  return a && a.d ? a.d.save || a.d.rider || null : null;
+}
 // Identifies one running action, so a player's save answer only lands on the action it was asked for
 function actKey(a) {
   return a ? [a.id, a.n, a.t0 || ""].join("|") : "";

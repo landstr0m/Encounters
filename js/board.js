@@ -1174,6 +1174,7 @@ function renderPad() {
         '" data-act="padstatus">Status' +
         (pn ? " (" + pn + ")" : "") +
         " ▾</button>" +
+        // More is there during actions too (save requests to phones); Defeat / Fled / Remove only outside actions
         (ui.act
           ? ""
           : (T.some(function (c) {
@@ -1185,36 +1186,47 @@ function renderPad() {
             (ui.confirmRemove ? " armed" : "") +
             '" data-act="padremove" aria-label="Remove from encounter" title="Remove from encounter">' +
             (ui.confirmRemove ? "🗑 Sure?" : "🗑") +
-            "</button>" +
-            '<button data-act="padmore" aria-expanded="' +
-            !!ui.more +
-            '">' +
-            (ui.more ? "Less \u25b4" : "More \u25be") +
             "</button>") +
-        // FB15: during an action with a save, players among the targets can be asked on their phones
-        (ui.act && ui.act.d && ui.act.d.save && askOK(T)
-          ? '<button data-act="asksave" data-n="' + ui.act.d.save.ab + '">\ud83d\udcf1 Ask for ' + ABS[ui.act.d.save.ab] + " save</button>"
-          : "") +
-        (ui.more && !ui.act
-          ? (askOK(T)
+        '<button data-act="padmore" aria-expanded="' +
+        !!ui.more +
+        '">' +
+        (ui.more ? "Less \u25b4" : "More \u25be") +
+        "</button>" +
+        "</div>" +
+        (ui.more
+          ? '<div class="pmore">' +
+            // FB15: save requests to the players among the targets; during a save action its own save comes first
+            (actSave(ui.act) && askOK(T)
+              ? '<button class="add" data-act="asksave" data-n="' +
+                actSave(ui.act).ab +
+                '">\ud83d\udcf1 Ask for ' +
+                ABS[actSave(ui.act).ab] +
+                " save</button>"
+              : "") +
+            (askOK(T)
               ? '<span class="askrow"><span class="muted">\ud83d\udcf1 Ask for a save:</span>' +
                 ABS.map(function (a, i) {
                   return '<button data-act="asksave" data-n="' + i + '">' + a + "</button>";
                 }).join("") +
                 "</span>"
-              : "") +
-            '<button data-act="padhp" data-k="maxreset">Reset max</button><button data-act="padgroup">' +
-            (T.some(function (c) {
-              return c.cg;
-            }) &&
-            T.every(function (c) {
-              return c.cg && c.cg === T[0].cg;
-            })
-              ? "Ungroup"
-              : "Group\u2026") +
-            "</button>"
+              : ui.act
+                ? '<span class="muted">Save requests need the remote session and a player among the targets.</span>'
+                : "") +
+            (ui.act
+              ? ""
+              : '<button data-act="padhp" data-k="maxreset">Reset max</button><button data-act="padgroup">' +
+                (T.some(function (c) {
+                  return c.cg;
+                }) &&
+                T.every(function (c) {
+                  return c.cg && c.cg === T[0].cg;
+                })
+                  ? "Ungroup"
+                  : "Group\u2026") +
+                "</button>") +
+            "</div>"
           : "") +
-        "</div>" +
+        "</div></div>" + // end of .pr and .pmain: the answers and Apply get the full width below the wheels
         askResHTML(T) +
         (ui.act
           ? T.length
@@ -1224,8 +1236,7 @@ function renderPad() {
             (sum ? "" : " disabled") +
             ">" +
             (sum ? "Apply: " + sum : "Pick an amount or a status") +
-            "</button>") +
-        "</div></div>") +
+            "</button>")) +
     (ui.menu ? menuHTML(T) : "") +
     (ui.tpk ? tPick() : "") +
     "</div>";

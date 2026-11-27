@@ -223,7 +223,7 @@ function pcSaveN(c, i) {
   return null;
 }
 // Send the request to the selected players (or all players in T); src names the action that needs it. Cleared on the next turn.
-function askSave(T, i, src, dc, akey) {
+function askSave(T, i, src, dc, akey, rider) {
   var P = T.filter(function (c) {
     return c.kind === "pc" && !isPcDead(c);
   });
@@ -239,6 +239,7 @@ function askSave(T, i, src, dc, akey) {
     src: String(src || "").slice(0, 60),
     dc: dc ? +dc : null, // the action's DC, shown to players only with the Show the DC setting
     act: akey || null, // which running action an answer may set Saved / Failed on
+    rider: !!rider, // the save after a hit: passed = hit but saved, failed = hit (a miss the DM marked stays a miss)
     res: {}, // answers: id -> { t: total } or { p: passed }
   };
   var who = P.map(function (c) {
@@ -353,7 +354,13 @@ function netReq(m) {
       A.res = A.res || {};
       A.res[c.id] = r;
       // set Saved / Failed on the pad while the same action is still running
-      if (r.p != null && A.act && ui.act && actKey(ui.act) === A.act) ui.out[c.id] = r.p ? "save" : "fail";
+      if (r.p != null && A.act && ui.act && actKey(ui.act) === A.act) {
+        if (!A.rider) ui.out[c.id] = r.p ? "save" : "fail";
+        else if (ui.out[c.id] !== "miss") {
+          if (r.p) ui.out[c.id] = "rsave";
+          else delete ui.out[c.id]; // default for an attack: hit, rider save failed
+        }
+      }
       msg = ABS[A.ab] + " save: " + (r.t != null ? r.t : "") + (r.p != null ? (r.t != null ? ", " : "") + (r.p ? "passed" : "failed") : "");
       toast("\ud83d\udcf1 <b>" + esc(c.name) + "</b> " + esc(msg));
       if (typeof renderPad === "function" && !RO) renderPad();

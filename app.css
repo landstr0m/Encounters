@@ -2317,6 +2317,16 @@ td.empty p {
   line-height: 1.15;
   padding: 4px 8px;
 }
+.pmore {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.pmore button {
+  min-height: 40px;
+}
 .papply[disabled] {
   opacity: 0.45;
 }
