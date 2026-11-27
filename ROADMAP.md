@@ -1,12 +1,14 @@
 # Roadmap and goal tracker
 
-Status: ✅ done · 🔨 in progress · 📋 planned · 💡 idea. Last reviewed 14 Nov 2026.
+Status: ✅ done · 🔨 in progress · 📋 planned · 💡 idea. Last reviewed 27 Nov 2026.
 
 ## Next steps (start here in a new chat)
 
 **Code review and clean-up done (14 Nov 2026):** Data tab in four sections, habitat lists, shared terms, sturdier start-up and saved-state repair, parallel tests (details in `BUGS.md`). **Structure (14 Nov):** the app is now a page shell, `app.css` and twelve files in `js/`, formatted with Prettier, with a Tests workflow on every push. `DESIGN.md` explains why and lists the open design points.
 
 **Prep session 27 Nov 2026:** feedback log `FEEDBACK.md` FB1-FB8 all done (Name as, clear monsters keeping players, save changes, edit effects, usable added actions with Reads as, quirk editing, flavour lists and Random effect); bugs D1, X1, X2 and W2 fixed (`BUGS.md`).
+
+**Late 27 Nov:** FB9-FB24 done (player link, saving throw requests and record, rests, table feed, 10-step Undo, menus: + Add with Encounters, 📡 as the Data menu with Player permissions on top, no Close buttons). Details in `FEEDBACK.md`; for table test 2 also try these.
 
 **Open items (reviewed 27 Nov 2026, in order):**
 1. 📋 **Table test 2 (Wednesday 2 Dec)**, app as the only tracker. Also try today's changes at the table: added actions and spells, Name as, Save changes, Random effect, morale / tactic / quirk lines. ✅ Pre-checks under the security policy all confirmed by Andrew (14 Nov): linked Google Drive file Update, two-device remote session, Discord post. During it: a timed effect in a real fight, combat sizing on the iPad.
