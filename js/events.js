@@ -1256,8 +1256,9 @@ dr.addEventListener("click", function (e) {
     return;
   } else if (act === "addmon") {
     var q = Math.max(1, Math.min(20, Math.floor(+ui.qty[b.dataset.m] || 1)));
-    addMon(b.dataset.m, q);
+    addMon(b.dataset.m, q, ui.asName);
     ui.qty[b.dataset.m] = 1;
+    ui.asName = ""; // one group per name, so the next monster type is not renamed by mistake
   } else if (act === "sumrm") {
     var rl = S.list.filter(function (c) {
       return c.monId === b.dataset.m;
@@ -1489,6 +1490,7 @@ dr.addEventListener("input", function (e) {
   var t = e.target;
   if (t.id === "monurl" || t.id === "mongkey")
     ui[t.id] = t.value; // typed text survives a redraw of the Data tab
+  else if (t.id === "asname") ui.asName = t.value;
   else if (t.id === "search") {
     ui.q = t.value;
     $("#results").innerHTML = resultsHTML();

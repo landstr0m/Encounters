@@ -541,6 +541,12 @@ function addTopHTML() {
           ["avg", "Average"],
         ]) +
         "</div>" +
+        // FB1 / FB2: the namer switch where monsters are added, and an optional own name for the next group
+        '<div class="lib addnm"><label><input type="checkbox" data-act="genchk" data-k="namer"' +
+        (S.namer ? " checked" : "") +
+        '><span>Adjective names (Mean Ogre, Smelly Ogre)</span></label><input id="asname" type="text" maxlength="40" placeholder="Name as (optional, e.g. Lizardfolk)" value="' +
+        esc(ui.asName || "") +
+        '" aria-label="Name the next monsters you add"></div>' +
         '<input class="search" id="search" type="search" placeholder="Search monsters" value="' +
         esc(ui.q) +
         '" aria-label="Search monsters">' +

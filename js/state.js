@@ -384,21 +384,26 @@ function quirkLine(m) {
     P(mind ? QBEAST : QUIRK)
   );
 }
-function addMon(id, qty) {
+// nameAs (optional, FB2): an own name for the group ("Lizardfolk" for Scouts); adjectives or numbers are added to it.
+function addMon(id, qty, nameAs) {
   var m = MON.find(function (x) {
     return x.id === id;
   });
   if (!m) return;
+  var base =
+    String(nameAs || "")
+      .trim()
+      .slice(0, 40) || m.name;
   var existing = S.list.filter(function (c) {
-    return c.monId === id;
+    return c.monId === id && (c.nb || m.name) === base;
   });
   var n0 = existing.length;
   var used = {};
   S.list.forEach(function (c) {
     used[c.name] = 1;
   });
-  if (n0 === 1 && existing[0].name === m.name) existing[0].name = (S.namer && adjName(m.name, used)) || m.name + " 1";
-  var pre = m.name + " ";
+  if (n0 === 1 && existing[0].name === base) existing[0].name = (S.namer && adjName(base, used)) || base + " 1";
+  var pre = base + " ";
   existing.forEach(function (c) {
     var k = c.name.indexOf(pre) === 0 ? +c.name.slice(pre.length) : NaN;
     if (k > n0) n0 = k;
@@ -413,7 +418,7 @@ function addMon(id, qty) {
       id: S.next++,
       kind: "mon",
       monId: id,
-      name: qty > 1 || n0 > 0 ? (S.namer && adjName(m.name, used)) || m.name + " " + (n0 + i) : m.name,
+      name: qty > 1 || n0 > 0 ? (S.namer && adjName(base, used)) || base + " " + (n0 + i) : base,
       init: init,
       ac: m.ac,
       hp: hp,
@@ -424,6 +429,7 @@ function addMon(id, qty) {
       spent: {},
       grp: grp,
     });
+    if (base !== m.name) S.list[S.list.length - 1].nb = base; // own group name (FB2), so later adds match the right group
     if (S.quirk) S.list[S.list.length - 1].q = quirkLine(m);
   }
 }

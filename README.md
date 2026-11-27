@@ -144,7 +144,7 @@ After an update, open the app once while online, then close and reopen it to get
 - **Save to library** stores the roll under Data → Encounters → Prepared encounters without touching the tracker.
 - **Rescale:** if a player joins or leaves before combat starts, the generator offers to add or drop monsters so the same difficulty still fits.
 - **More options:** skip monsters used in the last 30 days; give each new monster a **morale and quirk line** ("Morale: Flees when Bloodied · Quirk: hums while fighting") shown on its turn card for you only.
-- **Name groups with adjectives** (same place): when you add several of one monster they become "Mean Ogre", "Smelly Ogre", "Tall Ogre" instead of "Ogre 1, 2, 3". Works for monsters added by hand too; rename any of them with ✎ as usual.
+- **Name groups with adjectives** (same place): when you add several of one monster they become "Mean Ogre", "Smelly Ogre", "Tall Ogre" instead of "Ogre 1, 2, 3". Works for monsters added by hand too: the same switch is in **Add → Monsters**, next to **Name as**, where you can give the next group its own name (Scouts added as "Lizardfolk" become "Bold Lizardfolk", "Scarred Lizardfolk"). The name is used for one group, then the box clears. Rename any of them with ✎ as usual.
 
 ## Defeat, Fled and the end-of-combat summary
 - Select one or more monsters: the pad has **☠ Defeat** (0 HP at once) and **🏃 Fled** (leaves the fight; the table view says so). A fled monster counts as defeated; **↺** in its group's Defeated line brings it back with the HP it left with.

@@ -1808,6 +1808,26 @@ def drawer_checkboxes_respond_to_taps(b):
 
 
 @test
+def namer_and_own_name_where_monsters_are_added(b):
+    """FB1 / FB2: the namer switch sits in Add > Monsters, and a group can get its own name (Scouts as "Lizardfolk")."""
+    a = App(b, 1024, 768)
+    a.click('[data-act="openadd"]'); a.e("S.sub='monsters';ui.q='scout';renderDrawer()")
+    a.click('#drawer input[data-act="genchk"][data-k="namer"]'); eq(a.e("!!S.namer"), True, "namer switch in the Add panel")
+    a.pg.fill("#asname", "Lizardfolk"); a.e("ui.qty['mm-scout']=3")
+    a.click('#drawer [data-act="addmon"][data-m="mm-scout"]')
+    names = a.j("S.list.filter(function(c){return c.monId==='mm-scout'}).map(function(c){return c.name})")
+    check(len(names) == 3 and len(set(names)) == 3 and all(n.endswith(" Lizardfolk") and n != "Lizardfolk" for n in names), f"adjective + own name: {names}")
+    eq(a.e("ui.asName"), "", "the own name is used for one group only")
+    a.click('#drawer [data-act="addmon"][data-m="mm-scout"]')
+    eq(a.e("S.list[S.list.length-1].name"), "Scout", "next Scout keeps its own name and the Lizardfolk are left alone")
+    a.click('#drawer input[data-act="genchk"][data-k="namer"]'); a.pg.fill("#asname", "Guard")
+    a.click('#drawer [data-act="addmon"][data-m="mm-scout"]'); eq(a.e("S.list[S.list.length-1].name"), "Guard", "one with an own name, namer off")
+    a.pg.fill("#asname", "Guard"); a.click('#drawer [data-act="addmon"][data-m="mm-scout"]')
+    eq(a.j("S.list.slice(-2).map(function(c){return c.name})"), ["Guard 1", "Guard 2"], "a second Guard numbers both")
+    eq(a.errors, [], "errors:")
+
+
+@test
 def encounter_generator_and_namer(b):
     """Data tab: themed random encounter inside the party's XP budget; adjective names for groups."""
     a = App(b, 1024, 768)
