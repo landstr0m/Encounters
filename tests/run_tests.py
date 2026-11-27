@@ -1722,9 +1722,15 @@ def remote_session_links(b):
     a.e("S.sess.edit.hp=true;S.sess.edit.st=true;save()"); p.pg.wait_for_timeout(500)
     # HP by wheels (amount + what to do), as on the DM's pad
     def spin(wid, k):
-        p.pg.wait_for_timeout(300)
-        p.e(f"(function(){{var w=document.getElementById('{wid}');w.scrollTop={k}*IH;w.dispatchEvent(new Event('scroll'))}})()")
-        p.pg.wait_for_timeout(250)
+        # a redraw from a DM update can swallow one simulated scroll (250 ms guard); try again until the wheel lands
+        want = f"ui.meAmt==={k}" if wid == "mewheel" else f"ui.meMode===MEMODE[{k}][0]"
+        for _ in range(8):
+            p.pg.wait_for_timeout(300)
+            p.e(f"(function(){{var w=document.getElementById('{wid}');w.scrollTop={k}*IH;w.dispatchEvent(new Event('scroll'))}})()")
+            p.pg.wait_for_timeout(150)
+            if p.e(want):
+                return
+        check(False, f"wheel {wid} did not land on {k}")
     spin("mewheel", 5); spin("memode", 0)
     eq(p.pg.inner_text('#me [data-f="go"]'), "Apply: 5 damage", "wheels set amount and action")
     p.pg.click('#me [data-f="go"]'); a.pg.wait_for_timeout(400)
