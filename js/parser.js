@@ -904,6 +904,7 @@ function renderBoard() {
     renderBar();
     renderStrip();
     renderMe();
+    renderFeed();
     return;
   }
   if (!RO) {
@@ -912,6 +913,7 @@ function renderBoard() {
     grabSweep();
   }
   renderAnn();
+  renderFeed();
   renderBar();
   renderStrip();
   renderTurn();

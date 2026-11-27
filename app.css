@@ -3094,6 +3094,43 @@ button {
   flex: 1;
   min-height: 44px;
 }
+.meturn {
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 1.1rem;
+  border: 2px solid var(--accent);
+}
+.meturn.now {
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface));
+}
+.mers .rxb {
+  min-height: 44px;
+  flex: 1;
+}
+.meslots {
+  margin-top: 8px;
+}
+.meslots .pip {
+  width: 28px;
+  height: 28px;
+}
+.feed {
+  max-width: 640px;
+  margin: 12px auto;
+  padding: 8px 12px;
+  max-height: 32vh;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 0.92rem;
+}
+.feed .fi {
+  padding: 4px 0;
+  border-top: 1px solid var(--line);
+}
 .mest button {
   flex: 0 1 auto;
   font-weight: 600;

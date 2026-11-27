@@ -860,6 +860,32 @@ padEl.addEventListener("click", function (e) {
           : "";
       if (conc.length) msg += (msg ? "<br>" : "") + "<b>Concentration:</b> " + conc.join(" · ");
       if (msg) toast(msg);
+      // table line and feed: a player's damage or healing on their own turn is credited to them (FB12)
+      var ra1 = S.turnId != null ? findC(S.turnId) : null,
+        src1 =
+          ra1 &&
+          ra1.kind !== "fx" &&
+          T.some(function (c) {
+            return c.id !== ra1.id;
+          })
+            ? esc(ra1.name)
+            : "";
+      if (
+        src1 ||
+        T.some(function (c) {
+          return c.kind === "pc";
+        })
+      )
+        annSet(
+          (src1 ? "<b>" + src1 + "</b> \u2192 " : "") +
+            (out.length
+              ? (ui.dtype ? ui.dtype[0].toUpperCase() + ui.dtype.slice(1) + " " : "") + "damage: " + out.join(" \u00b7 ")
+              : T.map(function (c) {
+                  return "<b>" + esc(c.name) + "</b>";
+                }).join(", ") +
+                ": " +
+                ({ heal: "healed " + v, maxdn: "max HP \u2212" + v, temp: v + " temp HP" }[k] || "")),
+        );
       finishPad();
     }
   } else if (a === "fxst") {

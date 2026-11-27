@@ -190,6 +190,8 @@ function nextTurn() {
   ui.fxRun = null;
   if (idx < 0) {
     logStart();
+    S.feed = [];
+    feedAdd("<i>Combat begins</i>");
   }
   if (idx < 0)
     S.list.forEach(function (x) {
@@ -225,6 +227,7 @@ function nextTurn() {
   if (over.length) pruneSel();
   if (gone.length) toast("Ended: " + esc(gone.join(", ")));
   logAdd("\u2014 Round " + S.round + ": " + nx.name + "\u2019s turn");
+  if (nx.kind !== "fx" || nx.vis) feedAdd("<i>Round " + S.round + "</i> \u00b7 <b>" + esc(nx.name) + "</b>\u2019s turn");
 }
 function nextId() {
   var O = order();

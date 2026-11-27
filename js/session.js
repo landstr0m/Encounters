@@ -15,7 +15,8 @@ function rnd(n) {
   return o;
 }
 function sessOf() {
-  if (!S.sess || !S.sess.code) S.sess = { code: rnd(10), on: false, edit: { hp: false, ac: false, init: false, st: false }, keys: {} };
+  if (!S.sess || !S.sess.code)
+    S.sess = { code: rnd(10), on: false, edit: { hp: false, ac: false, init: false, st: false, rs: false }, keys: {} };
   S.sess.keys = S.sess.keys || {};
   return S.sess;
 }
@@ -29,7 +30,8 @@ function tableSnap() {
     turnId: S.turnId,
     tc: S.tc || 0,
     ann: S.ann || null,
-    sess: { edit: { hp: !!E.hp, ac: !!E.ac, init: !!E.init, st: !!E.st } },
+    sess: { edit: { hp: !!E.hp, ac: !!E.ac, init: !!E.init, st: !!E.st, rs: !!E.rs } },
+    feed: (S.feed || []).slice(-25),
     list: S.list
       .filter(function (c) {
         return c.kind !== "fx" || (c.vis && !fxWait(c, S.round));
@@ -55,6 +57,9 @@ function tableSnap() {
           o.pk = pkOf(c);
           if (c.base != null) o.base = c.base;
           if (c.ds) o.ds = { s: c.ds.s, f: c.ds.f };
+          o.rx = !!c.rx;
+          var sp = pcSlots(libOf(c));
+          if (sp.slots.length || sp.pact) o.sl = { s: sp.slots, p: sp.pact, u: Object.assign({}, c.slu || {}) };
         } else {
           o.max = 2;
           o.hp = c.hp <= 0 ? 0 : c.hp * 2 <= c.max ? 1 : 2;
@@ -265,6 +270,18 @@ function netReq(m) {
   } else if (f === "conc" && E.st && m.v === "end" && c.conds.indexOf("Concentrating") >= 0) {
     var g2 = meConcEnd(c);
     msg = "ended concentration" + (g2.length ? ": " + g2.join(", ") : "");
+  } else if (f === "rx" && E.rs && m.v === "use" && !c.rx && !rxBlocked(c)) {
+    c.rx = true;
+    msg = "used their reaction";
+  } else if (f === "slot" && E.rs) {
+    var sp2 = pcSlots(libOf(c)),
+      k2 = m.v === "p" ? "p" : Math.floor(+m.v),
+      n2 = k2 === "p" ? (sp2.pact ? sp2.pact.n : 0) : sp2.slots[k2 - 1] || 0;
+    c.slu = c.slu || {};
+    if (n2 && (c.slu[k2] || 0) < n2) {
+      c.slu[k2] = (c.slu[k2] || 0) + 1;
+      msg = "used a " + (k2 === "p" ? "pact" : "level " + k2) + " spell slot";
+    }
   } else if (f === "ds" && E.hp && c.hp <= 0 && !isPcDead(c) && ["dsS", "dsF", "ds20", "ds1"].indexOf(m.v) >= 0) {
     dsAct(c, m.v, null);
     msg = {
@@ -276,6 +293,7 @@ function netReq(m) {
   }
   if (!msg) return;
   logAdd("<b>" + esc(c.name) + "</b> (player) " + esc(msg));
+  feedAdd("\ud83d\udcf1 <b>" + esc(c.name) + "</b> " + esc(msg));
   toast("📱 <b>" + esc(c.name) + "</b> " + esc(msg));
   save();
   renderBoard();
@@ -326,6 +344,7 @@ function sessHTML() {
       ["ac", "AC"],
       ["init", "Initiative"],
       ["st", "Conditions"],
+      ["rs", "Reactions and spell slots (spend only)"],
     ]
       .map(function (x) {
         return (
@@ -488,6 +507,8 @@ function renderMe() {
         if (!confirm("End your concentration? Effects you are keeping up end too.")) return;
         meSend("conc", "end");
       } else if (f === "ds") meSend("ds", b.dataset.v);
+      else if (f === "rx") meSend("rx", "use");
+      else if (f === "slot") meSend("slot", b.dataset.v);
       else {
         var v = (el.querySelector('[data-in="' + b.dataset.i + '"]') || {}).value;
         if (v === "" || v == null || isNaN(+v)) return;
@@ -548,7 +569,7 @@ function renderMe() {
     if (ae && el.contains(ae) && ae.tagName === "INPUT" && !nb) return;
     if (Date.now() < (ui.meSpin || 0)) return; // a wheel is spinning: redraw after it settles
     if (ui.meAmt == null || isNaN(+ui.meAmt)) ui.meAmt = 0;
-    var any = E.hp || E.ac || E.init || E.st,
+    var any = E.hp || E.ac || E.init || E.st || E.rs,
       down = c.hp <= 0 && !isPcDead(c),
       ds = c.ds || { s: 0, f: 0 },
       dots = function (k, n) {
@@ -556,7 +577,25 @@ function renderMe() {
         for (var i = 0; i < 3; i++) o += '<span class="dot ' + k + (i < n ? " on" : "") + '"></span>';
         return o;
       };
+    var nx = typeof nextId === "function" ? nextId() : null,
+      turn = S.turnId === c.id ? "Your turn!" : nx === c.id ? "You\u2019re up next" : "",
+      sl = c.sl,
+      pips = function (k, n) {
+        var used = (sl.u || {})[k] || 0,
+          o = "";
+        for (var i = 0; i < n; i++)
+          o +=
+            i < n - used
+              ? '<button class="pip on" data-f="slot" data-v="' +
+                k +
+                '" aria-label="Use a ' +
+                (k === "p" ? "pact" : "level " + k) +
+                ' slot"></button>'
+              : '<span class="pip" aria-label="used"></span>';
+        return o;
+      };
     h +=
+      (turn ? '<div class="meturn' + (S.turnId === c.id ? " now" : "") + '">' + turn + "</div>" : "") +
       '<div class="mec"><div class="meh"><b>' +
       esc(c.name) +
       "</b><span>HP <b>" +
@@ -605,7 +644,27 @@ function renderMe() {
           (ds.s >= 3 ? '<span class="stb">Stable</span>' : "") +
           '</div><div class="dsb"><button data-f="ds" data-v="dsS">Success</button><button data-f="ds" data-v="dsF">Fail</button><button data-f="ds" data-v="ds20">Nat 20</button><button data-f="ds" data-v="ds1">Nat 1</button></div></div>'
         : "") +
-      (any ? "" : '<div class="muted">The DM has not opened editing.</div>') +
+      // reaction and spell slots (FB10, FB11): players can only spend them; they come back by the normal rules or from the DM
+      (E.rs && c.hp > 0
+        ? '<div class="mer mers">' +
+          (rxBlocked(c)
+            ? '<span class="rxu">No reactions</span>'
+            : c.rx
+              ? '<span class="rxb used">Reaction used</span>'
+              : '<button class="rxb" data-f="rx" title="Tap when you use your reaction; it comes back at the start of your turn">Reaction ready</button>') +
+          "</div>" +
+          (sl
+            ? '<div class="slots2 meslots"><b>Spell slots</b>' +
+              (sl.s || [])
+                .map(function (n, i) {
+                  return '<span class="slv"><small>' + (i + 1) + "</small>" + pips(i + 1, n) + "</span>";
+                })
+                .join("") +
+              (sl.p ? '<span class="slv"><small>Pact ' + sl.p.lvl + "</small>" + pips("p", sl.p.n) + "</span>" : "") +
+              "</div>"
+            : "")
+        : "") +
+      (any || E.rs ? "" : '<div class="muted">The DM has not opened editing.</div>') +
       (E.hp
         ? '<div class="mewh"><div class="wheelbox"><div class="wheel" id="mewheel" aria-label="Amount wheel">' +
           WHEEL +

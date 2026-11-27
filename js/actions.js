@@ -1040,6 +1040,12 @@ function pcSpellsHTML(c, l) {
 function annSet(h) {
   S.tc = S.tc || 0;
   S.ann = { h: h, n: S.tc };
+  feedAdd(h);
+}
+// Table feed (FB12): recent table lines and turns, newest last, sent to the table view. Only what the table line already shows.
+function feedAdd(h) {
+  S.feed = (S.feed || []).slice(-39);
+  S.feed.push({ r: S.round || 1, h: h });
 }
 function annSave() {
   var a = ui.act;
@@ -1079,7 +1085,37 @@ function renderAnn() {
   var A = S.ann,
     on = (ui.present || RO) && A && (S.tc || 0) - A.n <= 1;
   el.hidden = !on;
-  if (on) el.innerHTML = A.h;
+  if (on) el.innerHTML = RO ? annSafe(A.h) : A.h;
+}
+// Table line / feed HTML on other devices: keep only <b> <i> <small> <br> without attributes (a link holder could send fake updates).
+function annSafe(h) {
+  return String(h || "").replace(/<(\/?)([a-z]+)[^>]*>/gi, function (t, sl, tag) {
+    return /^(b|i|small|br)$/i.test(tag) ? "<" + sl + tag.toLowerCase() + ">" : "";
+  });
+}
+// Table feed (FB12): the recent table lines and turns, newest first, on the table view and player links.
+function renderFeed() {
+  var el = $("#feed"),
+    F = S.feed || [],
+    on = (ui.present || RO) && F.length;
+  if (!el) {
+    if (!on) return;
+    el = document.createElement("div");
+    el.id = "feed";
+    el.className = "feed";
+    el.setAttribute("aria-label", "Recent actions");
+    ($("#me") || $("#big")).insertAdjacentElement("afterend", el);
+  }
+  el.hidden = !on;
+  if (!on) return;
+  el.innerHTML =
+    "<b>Recent</b>" +
+    F.slice(-25)
+      .reverse()
+      .map(function (x) {
+        return '<div class="fi">' + annSafe(x && x.h) + "</div>";
+      })
+      .join("");
 }
 // Heading of the pad while an action runs: what is being used and what the targets roll.
 function actHead() {
