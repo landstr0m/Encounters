@@ -3235,6 +3235,13 @@ button {
   flex: 1;
   min-height: 44px;
 }
+.merest {
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 2px solid var(--ok);
+  background: color-mix(in srgb, var(--ok) 12%, var(--surface));
+}
 .meturn {
   margin: 0 0 8px;
   padding: 10px 12px;

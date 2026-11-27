@@ -10,6 +10,20 @@ var DLBL = [
   ["vul", "Vulnerabilities"],
   ["cimm", "Condition immunities"],
 ];
+// The character sheet's AC (D&D Beyond, or typed into the library as "Name, AC 15"); in-combat edits never change it.
+function acSheet(c) {
+  var l = c && c.kind === "pc" ? libOf(c) : null;
+  return l && l.acSrc != null ? +l.acSrc : null;
+}
+// Put the combatant and the library back on the sheet AC (an edit by mistake, a spell that ended); returns the AC
+function acReset(c) {
+  var v = acSheet(c),
+    l = libOf(c);
+  if (v == null) return null;
+  c.ac = v;
+  if (l) l.ac = v;
+  return v;
+}
 function libOf(c) {
   return c && c.kind === "pc"
     ? S.lib.find(function (x) {
@@ -232,6 +246,9 @@ function editHTML() {
     '<label>Base AC<input data-ed="ac" type="number" inputmode="numeric" min="0" value="' +
     c.ac +
     '"></label>' +
+    (acSheet(c) != null && acSheet(c) !== +c.ac
+      ? '<button type="button" data-act="acreset" title="Back to the character sheet AC">Reset AC to ' + acSheet(c) + "</button>"
+      : "") +
     '<label>Initiative<input data-ed="init" type="number" inputmode="numeric" value="' +
     (c.init == null ? "" : c.init) +
     '"></label>' +

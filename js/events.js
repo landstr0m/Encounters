@@ -1147,6 +1147,22 @@ dr.addEventListener("click", function (e) {
     renderDrawer();
     return;
   }
+  if (act === "rest" || act === "restend") {
+    toast(act === "rest" ? restStart(b.dataset.k) : restEnd());
+    save();
+    renderAll();
+    return;
+  }
+  if (act === "acreset") {
+    var ce = findC(S.edit);
+    if (ce) {
+      snap("reset AC");
+      toast("AC back to " + acReset(ce) + " (character sheet).");
+      save();
+      renderAll();
+    }
+    return;
+  }
   if (act === "svlogclr") {
     if (!ui.svClr) {
       ui.svClr = true;
@@ -1456,6 +1472,7 @@ dr.addEventListener("click", function (e) {
     if (ex) {
       if (p.ac != null) {
         ex.ac = p.ac;
+        ex.acSrc = p.ac; // typed into the library: this is the sheet AC
         ex.chk = false;
       }
       if (p.hp != null) {
@@ -1470,6 +1487,7 @@ dr.addEventListener("click", function (e) {
         id: "l" + S.libNext++,
         name: p.name,
         ac: p.ac == null ? 10 : p.ac,
+        acSrc: p.ac == null ? null : p.ac,
         hp: p.hp == null ? 10 : p.hp,
         ib: p.ib,
         lvl: p.lvl,

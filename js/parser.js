@@ -1015,7 +1015,10 @@ function ddbSet(l, k, v, p) {
   } else if (DEFK.indexOf(k) >= 0) l[k] = uniq(v.concat(l["x" + k] || []));
   else {
     l[k] = v;
-    if (k === "ac") l.chk = false;
+    if (k === "ac") {
+      l.chk = false;
+      l.acSrc = v; // sheet AC, kept for Reset AC
+    }
     if (k === "hp") l.hpMan = true;
     if (k === "saves" && p) l.saveProf = (p.saveProf || []).slice();
   }
@@ -1057,6 +1060,7 @@ function ddbUpdate(P) {
           c = libVal(l, k),
           J = JSON.stringify;
         if (v == null) return;
+        if (k === "ac") l.acSrc = v; // the sheet's AC, even while a different one waits in the differences list
         if (c == null || c === "") {
           ddbSet(l, k, v, p);
           return;

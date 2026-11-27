@@ -191,6 +191,7 @@ function nextTurn() {
   if (idx < 0) {
     logStart();
     S.feed = [];
+    S.rest = null; // a fight ends any rest
     feedAdd("<i>Combat begins</i>");
   }
   if (idx < 0)

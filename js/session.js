@@ -33,6 +33,7 @@ function tableSnap() {
     sess: { edit: { hp: !!E.hp, ac: !!E.ac, init: !!E.init, st: !!E.st, rs: !!E.rs, dc: !!E.dc } },
     feed: (S.feed || []).slice(-25),
     askv: askView(E),
+    rest: S.rest ? { k: S.rest.k } : null,
     list: S.list
       .filter(function (c) {
         return c.kind !== "fx" || (c.vis && !fxWait(c, S.round));
@@ -59,6 +60,8 @@ function tableSnap() {
           if (c.base != null) o.base = c.base;
           if (c.ds) o.ds = { s: c.ds.s, f: c.ds.f };
           o.rx = !!c.rx;
+          var as = acSheet(c);
+          if (as != null) o.acs = as;
           var sh = saveHist(pkOf(c));
           if (sh.length) o.svh = sh.slice(-20);
           if (S.ask && S.ask.ids.indexOf(c.id) >= 0 && Date.now() - S.ask.at < 300000) {
@@ -201,9 +204,7 @@ function sessStop() {
 // Statuses a player may switch on their own link: only what a character enters or leaves by choice (Andrew, 27 Nov).
 var PVOL = ["Prone", "Half cover", "3/4 cover", "Total cover", "Raging", "Invisible", "Dodging", "Readied", "Holding a spell"];
 var MEMODE = [
-  ["dmg", "Damage"],
   ["heal", "Heal"],
-  ["hp", "Set HP"],
   ["temp", "Temp HP"],
 ];
 // End a player's concentration and everything linked to it (a held spell is lost with it); returns the ended effects.
@@ -250,6 +251,48 @@ function askSave(T, i, src, dc, akey, rider) {
   }).join(", ");
   logAdd("Asked " + who + " for a " + ABF[i] + " save" + (src ? " (" + esc(src) + ")" : ""));
   return "\ud83d\udcf1 Asked " + who + " for a <b>" + ABF[i] + "</b> saving throw on their phones.";
+}
+// ---- Rests (FB19): a short or long rest opens healing and spell slots on player links until the DM ends it ----
+// Long rest (2024): all HP back, temp HP gone, all spell slots back, death saves cleared. Short rest: pact slots back;
+// players spend Hit Dice themselves (Heal on their link) and tap slots that a feature such as Arcane Recovery gives back.
+function restStart(k) {
+  snap(k === "long" ? "long rest" : "short rest");
+  S.rest = { k: k, at: Date.now() };
+  S.list.forEach(function (c) {
+    if (c.kind !== "pc" || isPcDead(c)) return;
+    if (k === "long") {
+      c.hp = c.max;
+      c.temp = 0;
+      c.slu = {};
+      delete c.ds;
+      ["Unconscious", "Stable"].forEach(function (x) {
+        var i = c.conds.indexOf(x);
+        if (i >= 0) c.conds.splice(i, 1);
+      });
+    } else if (c.slu && c.slu.p) c.slu.p = 0;
+    c.rx = false;
+  });
+  var t = k === "long" ? "Long rest: HP and spell slots restored" : "Short rest: pact slots back, spend Hit Dice to heal";
+  logAdd(t);
+  feedAdd("<i>" + t + "</i>");
+  return t + ". Players can heal and restore slots on their links until you end the rest.";
+}
+function restEnd() {
+  if (!S.rest) return "";
+  S.rest = null;
+  feedAdd("<i>Rest over</i>");
+  return "Rest over: player permissions are back to your settings.";
+}
+function restHTML() {
+  return (
+    '<div class="row"><button data-act="rest" data-k="short"' +
+    (S.rest ? " disabled" : "") +
+    '>\ud83c\udfd5 Short rest</button><button data-act="rest" data-k="long"' +
+    (S.rest ? " disabled" : "") +
+    ">\ud83d\udecf Long rest</button>" +
+    (S.rest ? '<button class="add" data-act="restend">End ' + (S.rest.k === "long" ? "long" : "short") + " rest</button>" : "") +
+    "</div>"
+  );
 }
 // ---- Save record (FB17): every answered save request, per character (pkOf), kept across sessions in saved state ----
 function saveLogAdd(c, A, r) {
@@ -405,32 +448,23 @@ function netReq(m) {
   var v = Math.floor(+m.v),
     f = m.f,
     E = Z.edit,
+    R = !!S.rest, // during a rest players may heal and restore slots whatever the toggles say (Andrew, 27 Nov)
     msg = "";
-  if ((f === "dmg" || f === "heal" || f === "hp" || f === "temp") && E.hp && v >= 0 && v <= 999) {
+  if ((f === "heal" || f === "temp") && (E.hp || R) && v >= 0 && v <= 999) {
+    // players only heal themselves or set temp HP; damage stays with the DM (play test 27 Nov: self-damage confused players)
     if (f === "temp") {
       // temp HP don't stack: the player sets the number they keep (0 clears it)
       c.temp = v;
       msg = v ? "set temp HP to " + v : "cleared temp HP";
-    } else if (f === "dmg") {
-      dmg(c, v);
-      msg = "took " + v + " damage";
-    } else if (f === "heal") {
+    } else {
       heal(c, v);
       msg = "healed " + v;
-    } else {
-      v = Math.min(c.max, v);
-      if (v > c.hp) heal(c, v - c.hp);
-      else if (v < c.hp) {
-        var tp = c.temp;
-        c.temp = 0;
-        dmg(c, c.hp - v);
-        c.temp = tp;
-      }
-      msg = "set HP to " + v;
     }
   } else if (f === "ac" && E.ac && v >= 1 && v <= 40) {
     c.ac = v;
     msg = "set AC to " + v;
+  } else if (f === "acreset" && E.ac && acSheet(c) != null) {
+    msg = "reset AC to " + acReset(c) + " (character sheet)";
   } else if (f === "init" && E.init && v >= -4 && v <= 49) {
     c.init = v;
     msg = "set initiative to " + v;
@@ -489,7 +523,13 @@ function netReq(m) {
   } else if (f === "rx" && E.rs && m.v === "use" && !c.rx && !rxBlocked(c)) {
     c.rx = true;
     msg = "used their reaction";
-  } else if (f === "slot" && E.rs) {
+  } else if (f === "slotback" && R) {
+    var kb = m.v === "p" ? "p" : Math.floor(+m.v);
+    if (c.slu && c.slu[kb] > 0) {
+      c.slu[kb]--;
+      msg = "regained a " + (kb === "p" ? "pact" : "level " + kb) + " spell slot";
+    }
+  } else if (f === "slot" && (E.rs || R)) {
     var sp2 = pcSlots(libOf(c)),
       k2 = m.v === "p" ? "p" : Math.floor(+m.v),
       n2 = k2 === "p" ? (sp2.pact ? sp2.pact.n : 0) : sp2.slots[k2 - 1] || 0;
@@ -668,9 +708,7 @@ function meRuleText(x) {
 }
 function meApplyLabel() {
   var a = ui.meAmt || 0;
-  return { dmg: "Apply: " + a + " damage", heal: "Apply: heal " + a, hp: "Apply: set HP to " + a, temp: "Apply: temp HP " + a }[
-    ui.meMode || "dmg"
-  ];
+  return ui.meMode === "temp" ? "Apply: temp HP " + a : "Apply: heal " + a;
 }
 function meSend(f, v) {
   if (!NET.send) return;
@@ -711,7 +749,7 @@ function renderMe() {
         c = meC();
       if (!c) return;
       if (f === "go") {
-        meSend(ui.meMode || "dmg", ui.meAmt || 0);
+        meSend(ui.meMode === "temp" ? "temp" : "heal", ui.meAmt || 0);
         ui.meAmt = 0;
       } else if (f === "cond") {
         var x = b.dataset.v,
@@ -735,6 +773,8 @@ function renderMe() {
         meSend("asksv", { n: +b.dataset.n, t: Math.round(+tv) });
       } else if (f === "ds") meSend("ds", b.dataset.v);
       else if (f === "rx") meSend("rx", "use");
+      else if (f === "slotback") meSend("slotback", b.dataset.v);
+      else if (f === "acreset") meSend("acreset", 1);
       else if (f === "slot") meSend("slot", b.dataset.v);
       else {
         var v = (el.querySelector('[data-in="' + b.dataset.i + '"]') || {}).value;
@@ -796,7 +836,8 @@ function renderMe() {
     if (ae && el.contains(ae) && ae.tagName === "INPUT" && !nb) return;
     if (Date.now() < (ui.meSpin || 0)) return; // a wheel is spinning: redraw after it settles
     if (ui.meAmt == null || isNaN(+ui.meAmt)) ui.meAmt = 0;
-    var any = E.hp || E.ac || E.init || E.st || E.rs,
+    var R = S.rest || null, // a rest opens healing and slots for everyone, whatever the toggles say
+      any = E.hp || E.ac || E.init || E.st || E.rs || R,
       down = c.hp <= 0 && !isPcDead(c),
       ds = c.ds || { s: 0, f: 0 },
       dots = function (k, n) {
@@ -818,7 +859,13 @@ function renderMe() {
                 '" aria-label="Use a ' +
                 (k === "p" ? "pact" : "level " + k) +
                 ' slot"></button>'
-              : '<span class="pip" aria-label="used"></span>';
+              : R
+                ? '<button class="pip" data-f="slotback" data-v="' +
+                  k +
+                  '" aria-label="Regain a ' +
+                  (k === "p" ? "pact" : "level " + k) +
+                  ' slot (rest)"></button>'
+                : '<span class="pip" aria-label="used"></span>';
         return o;
       };
     var ak = c.ask && ui.askSeen !== c.ask.n ? c.ask : null;
@@ -829,6 +876,13 @@ function renderMe() {
       } catch (e) {}
     }
     h +=
+      (R
+        ? '<div class="merest">' +
+          (R.k === "long"
+            ? "\ud83d\udecf <b>Long rest</b>: HP and spell slots are back. Note anything else you regain."
+            : "\ud83c\udfd5 <b>Short rest</b>: spend Hit Dice and add the healing; tap an empty slot if a feature gives one back.") +
+          "</div>"
+        : "") +
       (ak
         ? '<div class="meask" role="alert"><div><b>\ud83c\udfaf Targeted!</b> Make a <b>' +
           esc(ak.ab) +
@@ -912,7 +966,7 @@ function renderMe() {
           '</div><div class="dsb"><button data-f="ds" data-v="dsS">Success</button><button data-f="ds" data-v="dsF">Fail</button><button data-f="ds" data-v="ds20">Nat 20</button><button data-f="ds" data-v="ds1">Nat 1</button></div></div>'
         : "") +
       // reaction and spell slots (FB10, FB11): players can only spend them; they come back by the normal rules or from the DM
-      (E.rs && c.hp > 0
+      ((E.rs || R) && c.hp > 0
         ? '<div class="mesec">Reaction and spell slots</div><div class="mer mers">' +
           (rxBlocked(c)
             ? '<span class="rxu">No reactions</span>'
@@ -933,8 +987,8 @@ function renderMe() {
         : "") +
       (c.svh && c.svh.length ? '<div class="mesec">Your saving throws</div>' + saveChart(c.svh) : "") +
       (any || E.rs ? "" : '<div class="muted">The DM has not opened editing.</div>') +
-      (E.hp
-        ? '<div class="mesec">Change your HP</div><div class="mewh"><div class="wheelbox"><div class="wheel" id="mewheel" aria-label="Amount wheel">' +
+      (E.hp || R
+        ? '<div class="mesec">Heal yourself or add temp HP</div><div class="mewh"><div class="wheelbox"><div class="wheel" id="mewheel" aria-label="Amount wheel">' +
           WHEEL +
           '</div><div class="wband"></div><div class="wfade t"></div><div class="wfade b"></div><input class="amtin" id="meamtin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="' +
           (ui.meAmt || 0) +
@@ -951,10 +1005,19 @@ function renderMe() {
       (E.ac || E.init
         ? '<div class="mesec">Change your AC or initiative</div>' +
           (E.ac
-            ? '<div class="mefield"><label for="meac">New AC</label><input id="meac" class="mein" data-in="ac" type="number" inputmode="numeric" min="1" max="40" placeholder="type"><button data-f="ac" data-i="ac">Set AC</button></div>'
+            ? '<div class="mefield"><label for="meac">New AC</label><input id="meac" class="mein" data-in="ac" type="number" inputmode="numeric" min="1" max="40" placeholder="type" value="' +
+              c.ac +
+              '"><button data-f="ac" data-i="ac">Set AC</button></div>' +
+              (c.acs != null && c.acs !== c.ac
+                ? '<div class="mefield"><span class="muted">Sheet AC ' +
+                  c.acs +
+                  '</span><span></span><button data-f="acreset">Reset AC</button></div>'
+                : "")
             : "") +
           (E.init
-            ? '<div class="mefield"><label for="meinit">New initiative</label><input id="meinit" class="mein" data-in="init" type="number" inputmode="numeric" min="-4" max="49" placeholder="type"><button data-f="init" data-i="init">Set initiative</button></div>'
+            ? '<div class="mefield"><label for="meinit">New initiative</label><input id="meinit" class="mein" data-in="init" type="number" inputmode="numeric" min="-4" max="49" placeholder="type" value="' +
+              (c.init == null ? "" : c.init) +
+              '"><button data-f="init" data-i="init">Set initiative</button></div>'
             : "")
         : "") +
       (E.st
@@ -989,7 +1052,7 @@ function renderMe() {
       Math.max(
         0,
         MEMODE.findIndex(function (o) {
-          return o[0] === (ui.meMode || "dmg");
+          return o[0] === (ui.meMode || "heal");
         }),
       ) * IH;
   }

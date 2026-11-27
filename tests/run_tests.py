@@ -1731,18 +1731,23 @@ def remote_session_links(b):
             if p.e(want):
                 return
         check(False, f"wheel {wid} did not land on {k}")
+    # players only heal or set temp HP (play test 27 Nov): no damage, no Set HP on the link, and a damage request is refused
+    eq(p.j("[].map.call(document.querySelectorAll('#memode .wi'),function(x){return x.textContent})"), ["Heal", "Temp HP"], "wheel offers Heal and Temp HP only")
+    a.e(f"findC({hero}).hp=10;save()"); p.pg.wait_for_timeout(500)
     spin("mewheel", 5); spin("memode", 0)
-    eq(p.pg.inner_text('#me [data-f="go"]'), "Apply: 5 damage", "wheels set amount and action")
+    eq(p.pg.inner_text('#me [data-f="go"]'), "Apply: heal 5", "wheels set amount and action")
     p.pg.click('#me [data-f="go"]'); a.pg.wait_for_timeout(400)
-    eq(a.c(hero)["hp"], 15, "player damage applied on the DM screen")
+    eq(a.c(hero)["hp"], 15, "player healing applied on the DM screen")
     eq(a.e("ui.undo.label"), "keep", "player edits leave the DM's Undo alone")
-    p.pg.wait_for_timeout(1600); spin("mewheel", 7); spin("memode", 3)
+    p.e("NET.send({t:'req',p:ME.p,k:ME.k,f:'dmg',v:5})"); p.e("NET.send({t:'req',p:ME.p,k:ME.k,f:'hp',v:1})"); a.pg.wait_for_timeout(300)
+    eq(a.c(hero)["hp"], 15, "self-damage and Set HP from a link are refused")
+    p.pg.wait_for_timeout(1600); spin("mewheel", 7); spin("memode", 1)
     p.pg.click('#me [data-f="go"]'); a.pg.wait_for_timeout(400)
     eq(a.c(hero)["temp"], 7, "player sets temp HP from the wheel")
     p.e("ui.meAmt=0;ui.meMode='temp';ui.meSpin=0;renderMe()"); p.pg.click('#me [data-f="go"]'); a.pg.wait_for_timeout(400)
     eq(a.c(hero)["temp"], 0, "and clears them with 0")
     p.pg.wait_for_timeout(400); check("15" in p.pg.inner_text("#me .mestats"), "player sees the new HP")
-    p.e("NET.send({t:'req',p:ME.p,k:'wrong',f:'dmg',v:5})"); p.e("NET.send({t:'req',p:ME.p,k:ME.k,f:'ac',v:30})"); a.pg.wait_for_timeout(300)
+    p.e("NET.send({t:'req',p:ME.p,k:'wrong',f:'heal',v:5})"); p.e("NET.send({t:'req',p:ME.p,k:ME.k,f:'ac',v:30})"); a.pg.wait_for_timeout(300)
     eq((a.c(hero)["hp"], a.c(hero)["ac"]), (15, 15), "wrong key and closed fields are ignored")
     # statuses: only voluntary ones; never Concentrating or a condition imposed by others
     eq(p.j("[].map.call(document.querySelectorAll('#me [data-f=\"cond\"]'),function(b){return b.dataset.v})"),
@@ -1887,6 +1892,26 @@ def remote_session_links(b):
     bx = lambda sel: p.pg.query_selector(sel).bounding_box()
     ia, ba, ii = bx("#meac"), bx('#me [data-f="ac"]'), bx("#meinit")
     check(abs(ia["y"] - ba["y"]) < 12 and ii["y"] > ia["y"] + 30, f"AC box and Set AC paired, initiative on its own line: {ia} {ba} {ii}")
+    eq(p.pg.input_value("#meac"), str(a.c(hero)["ac"]), "AC box shows the current AC")
+    a.e(f"libOf(findC({hero})).acSrc=15;save()"); p.pg.wait_for_timeout(400)
+    p.pg.fill("#meac", "20"); p.pg.click('#me [data-f="ac"]'); a.pg.wait_for_timeout(500)
+    eq(a.c(hero)["ac"], 20, "player sets AC 20"); p.pg.wait_for_timeout(400)
+    p.pg.click('#me [data-f="acreset"]'); a.pg.wait_for_timeout(500)
+    eq((a.c(hero)["ac"], a.e(f"libOf(findC({hero})).ac")), (15, 15), "Reset AC goes back to the sheet AC 15, in the library too")
+    # rests: healing and slots open on the link whatever the toggles say, back to the toggles when the rest ends
+    a.e(f"S.sess.edit.hp=false;S.sess.edit.rs=false;libOf(findC({hero})).parsed=[{{class:'Wizard',level:3}}];var h=findC({hero});h.hp=4;h.temp=3;h.slu={{1:3,2:1}};save()")
+    a.click('[data-act="openadd"]'); a.e("S.tab='data';S.dsec='sess';renderDrawer()")
+    a.click('#drawer [data-act="rest"][data-k="long"]')
+    eq((a.c(hero)["hp"], a.c(hero)["temp"], a.c(hero)["slu"]), (a.c(hero)["max"], 0, {}), "long rest: HP full, temp gone, slots back")
+    a.e(f"findC({hero}).hp=5;findC({hero}).slu={{1:2}};save()"); p.pg.wait_for_timeout(600)
+    check("long rest" in p.pg.inner_text("#me").lower() and p.pg.query_selector('#me [data-f="go"]'), "player sees the rest and can heal although HP editing is off")
+    p.pg.click('#me [data-f="slotback"][data-v="1"]'); a.pg.wait_for_timeout(500)
+    eq(a.c(hero)["slu"]["1"], 1, "player regains a slot during the rest")
+    a.click('#drawer [data-act="restend"]'); p.pg.wait_for_timeout(600)
+    p.e("NET.send({t:'req',p:ME.p,k:ME.k,f:'heal',v:5})"); p.e("NET.send({t:'req',p:ME.p,k:ME.k,f:'slotback',v:1})"); a.pg.wait_for_timeout(400)
+    eq((a.c(hero)["hp"], a.c(hero)["slu"]["1"]), (5, 1), "after the rest the toggles apply again")
+    check(not p.pg.query_selector('#me [data-f="go"]'), "and the heal wheel is gone")
+    a.e("S.sess.edit.hp=true;S.sess.edit.rs=true;ui.drawer=false;save();renderAll()")
     a.e(f"findC({hero}).rx=false;save()"); p.pg.wait_for_timeout(400); p.pg.click('#me [data-f="rx"]'); t.pg.wait_for_timeout(600)
     check("used their reaction" in t.pg.inner_text("#feed"), "player actions show in the feed")
     t.e("S.feed=[{r:1,h:'<img src=x><b class=y>bold</b><a href=z>link</a>'}];renderFeed()")
@@ -2211,6 +2236,23 @@ def rider_save_keeps_on_hit_conditions(b):
 
 
 @test
+def ac_reset_to_sheet(b):
+    """Bug check (27 Nov): AC changed to 20 by hand could not go back to the sheet's 13. The sheet AC is now kept apart."""
+    a = App(b)
+    h = a.pc("Hero", ac=13)
+    a.e(f"ddbSet(libOf(findC({h})),'ac',13)")  # as a D&D Beyond import does
+    a.e(f"S.edit={h};S.tab='edit';ui.drawer=true;renderDrawer()")
+    a.pg.fill('#drawer input[data-ed="ac"]', "20"); a.pg.dispatch_event('#drawer input[data-ed="ac"]', "change")
+    eq((a.c(h)["ac"], a.e(f"libOf(findC({h})).acSrc")), (20, 13), "editing AC keeps the sheet AC")
+    a.e("renderDrawer()"); a.click('#drawer [data-act="acreset"]')
+    eq((a.c(h)["ac"], a.e(f"libOf(findC({h})).ac")), (13, 13), "Reset AC in the editor: combatant and library back to 13")
+    check(not a.pg.query_selector('#drawer [data-act="acreset"]'), "no Reset button once AC matches the sheet")
+    a.e("ui.ddbMsg='';ui.merge=[];ddbUpdate([{id:1,name:'Hero',ac:16}])")
+    eq(a.e(f"libOf(findC({h})).acSrc"), 16, "a new sheet AC from D&D Beyond is kept even while the difference waits to be accepted")
+    eq(a.errors, [], "errors:")
+
+
+@test
 def encounter_generator_and_namer(b):
     """Data tab: themed random encounter inside the party's XP budget; adjective names for groups."""
     a = App(b, 1024, 768)
@@ -2327,7 +2369,7 @@ def data_tab_sections(b):
     a.click('[data-act="openadd"]'); a.click('[data-act="tab"][data-t="data"]')
     eq(a.pg.locator('.dsub button').all_inner_texts(), ["Encounters", "Session", "Sources", "Backup"], "section buttons")
     want = {"enc": (["Encounter generator", "Prepared encounters"], ["gengo", "encsave"]),
-            "sess": (["Treasure", "Table view and player links", "Saving throw record", "Combat log"], ["lootgo", "tablewin", "sesson", "logdl"]),
+            "sess": (["Rest", "Treasure", "Table view and player links", "Saving throw record", "Combat log"], ["rest", "lootgo", "tablewin", "sesson", "logdl"]),
             "src": (["Characters", "Your files", "Rules edition", "Loaded now"], ["kanka", "ddb", "addmonfile"]),
             "bak": (["Backup file"], ["export", "import"])}
     every = [x for v in want.values() for x in v[1]]

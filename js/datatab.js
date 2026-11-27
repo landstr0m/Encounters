@@ -1159,6 +1159,11 @@ function dataSessHTML() {
   var nl = (S.logs || []).length;
   return (
     (S.endSum ? dcard("Last combat", "", endHTML()) : "") +
+    dcard(
+      "Rest",
+      "A rest restores what it can (long: all HP and spell slots; short: pact slots) and lets players heal and restore spell slots on their links until you end it; then their permissions go back to your settings.",
+      restHTML(),
+    ) +
     dcard("Treasure", "Enter a value in GP (End combat fills it in), build it, and post each player’s share to Discord.", lootHTML()) +
     dcard(
       "Table view and player links",
