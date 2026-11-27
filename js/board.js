@@ -1,4 +1,35 @@
-// Encounters app, part 5 of 11: turn card, main table, XP bar and the action pad.
+// Encounters app, part 5 of 11: redraw, turn card, main table, XP bar and the action pad.
+// ================= REDRAW: renderBoard() redraws the table screen, renderAll() also the drawer =================
+function renderBoard() {
+  if (NETV) {
+    renderAnn();
+    renderBar();
+    renderStrip();
+    renderMe();
+    renderAskV();
+    renderFeed();
+    return;
+  }
+  if (!RO) {
+    ccSweep();
+    S.list.forEach(linkSweep);
+    grabSweep();
+  }
+  renderAnn();
+  renderAskV();
+  renderFeed();
+  renderBar();
+  renderStrip();
+  renderTurn();
+  renderTable();
+  renderPad();
+}
+// Redraw everything: table screen and drawer (also applies the table-view class)
+function renderAll() {
+  document.body.classList.toggle("present", ui.present);
+  renderBoard();
+  renderDrawer();
+}
 // Turn card: the creature whose turn it is, with only what it can still do (action cards, spells, legendary bar, player slots and consumables).
 function renderTurn() {
   var el = $("#turn");
@@ -33,12 +64,7 @@ function renderTurn() {
         : "");
     return;
   }
-  var m =
-    c.kind === "mon"
-      ? MON.find(function (x) {
-          return x.id === c.monId;
-        })
-      : null;
+  var m = c.kind === "mon" ? monById(c.monId) : null;
   var chips = c.conds
     .map(function (x) {
       return chipHTML(x, "");
@@ -190,9 +216,9 @@ function renderTurn() {
   if (ui.cardOpen && (m || X.length)) {
     var acts = [],
       SL = { a: "", b: "Bonus", r: "Reaction" },
-      am = monFor(c); // stat block plus added actions (FB6): added actions get cards and Use buttons too
-    if (am) {
-      var A = actsOf(am).filter(function (p) {
+      mf = monFor(c); // stat block plus added actions (FB6): added actions get cards and Use buttons too
+    if (mf) {
+      var A = actsOf(mf).filter(function (p) {
           return p.sec !== "l";
         }),
         P = mPools(A),
@@ -221,7 +247,7 @@ function renderTurn() {
         '<div class="acts2">' +
         vis
           .map(function (x) {
-            return tcCard(c, am, x[0], SL[x[0].sec], [], 0, x[1], P);
+            return tcCard(c, mf, x[0], SL[x[0].sec], [], 0, x[1], P);
           })
           .join("") +
         "</div>";
@@ -447,9 +473,7 @@ function defHTML() {
 function saveOf(c, i) {
   var r, n;
   if (c.kind === "pc") {
-    var l = S.lib.find(function (x) {
-        return x.id === c.libId;
-      }),
+    var l = libOf(c),
       k = AB[i].toLowerCase();
     if (!l) return null;
     if (l.saves && l.saves[k] != null) n = l.saves[k];
@@ -458,9 +482,7 @@ function saveOf(c, i) {
     r = (l.saveProf || []).indexOf(k) >= 0;
     var spAdv = (l.adv || []).indexOf(k) >= 0;
   } else {
-    var m = MON.find(function (x) {
-      return x.id === c.monId;
-    });
+    var m = monById(c.monId);
     if (!m) return null;
     var sv =
       (m.extra.find(function (e) {
@@ -500,6 +522,7 @@ function saveOf(c, i) {
     "</span>"
   );
 }
+// Under a creature's row when selected: reaction button (or "No reactions"), passive Perception and its defences
 function offHTML(c) {
   if (c.hp <= 0 || isPcDead(c)) return "";
   var t = [],
@@ -540,6 +563,7 @@ function chipRef(x) {
     ? n
     : null;
 }
+// A status chip; tapping a status that has rules opens them (plain chip on read-only screens)
 function chipHTML(x, extra) {
   var r = chipRef(x),
     lab = esc(nm(x)) + extra;
@@ -642,6 +666,7 @@ function rowHTML(c) {
     "</tr>"
   );
 }
+// Table row for an effect (initiative box, name, rounds and who it affects)
 function fxRow(c) {
   return (
     '<tr class="r fxr' +
@@ -663,6 +688,7 @@ function fxRow(c) {
     '</button><button data-act="fxedit">Edit</button><button data-act="fxrm">Remove</button></div></td></tr>'
   );
 }
+// Character level: the stored level, else the sum of the D&D Beyond class levels
 function pcLvl(l) {
   if (!l) return 0;
   if (l.lvl) return l.lvl;
@@ -782,11 +808,7 @@ function renderTable() {
   seen.forEach(function (id) {
     var g = groups[id],
       cg = id.indexOf("cg:") === 0,
-      m = cg
-        ? { name: g[0].cg }
-        : MON.find(function (x) {
-            return x.id === id;
-          });
+      m = cg ? { name: g[0].cg } : monById(id);
     var alive = g.filter(function (c) {
         return !isDead(c);
       }),
@@ -868,12 +890,11 @@ var SPEC = { heal: 1, temp: 1, maxhp: 1 },
     ["force", "necrotic", "poison", "psychic", "radiant"],
   ],
   TDIV = [1, 4, 9, 14];
-function TL() {
-  return TORD;
-}
+// Just the symbol of a damage type label (for short labels on the pad)
 function DTI2(t) {
   return tLab(t).split(" ")[0];
 }
+// Label of a damage / pad type in the type wheel: symbol and name, or Heal / Temp HP / Max HP
 function tLab(t) {
   return t === ""
     ? "Untyped"
@@ -885,21 +906,23 @@ function tLab(t) {
           ? "\ud83d\udc94 Max HP \u2212"
           : DTI[t] + " " + t[0].toUpperCase() + t.slice(1);
 }
+// The type wheel: TORD three times over so it scrolls endlessly (wheelSettle() recentres on the middle copy)
 function tWheel() {
   var h = '<div class="sp"></div>';
   for (var r = 0; r < 3; r++)
-    TL().forEach(function (t, i) {
+    TORD.forEach(function (t, i) {
       h +=
         '<div class="wi' +
         (TDIV.indexOf(i) >= 0 ? " g" : "") +
         '" data-act="ti" data-i="' +
-        (r * TL().length + i) +
+        (r * TORD.length + i) +
         '">' +
         tLab(t) +
         "</div>";
     });
   return h + '<div class="sp"></div>';
 }
+// The type picker grid (all types by group), opened from the wheel
 function tPick() {
   return (
     '<div class="tpick"><div class="tph"><b>Type</b><button data-act="tpclose">Close</button></div>' +
@@ -930,12 +953,13 @@ function wheelFit(el) {
     x.style.top = pd + "px";
   });
 }
+// After a wheel stops scrolling: snap to the nearest row, recentre the endless type wheel and take the value
 function wheelSettle(el) {
   clearTimeout(el._st);
   el._st = setTimeout(function () {
     var k = Math.round(el.scrollTop / IH);
     if (el.id === "twheel") {
-      var N = TL().length;
+      var N = TORD.length;
       if (k < N || k >= 2 * N) {
         var nk = N + (((k % N) + N) % N);
         ui.ignoreUntil = Date.now() + 80;
@@ -973,12 +997,14 @@ var WHEEL = "";
   for (var i = 0; i <= WMAX; i++) s += '<div class="wi" data-act="wi" data-n="' + i + '">' + i + "</div>";
   WHEEL = s + '<div class="sp"></div>';
 })();
+// Whether all, some or none of creatures T have status x
 function condState(T, x) {
   var n = T.filter(function (c) {
     return c.conds.indexOf(x) >= 0;
   }).length;
   return n === T.length ? "all" : n ? "some" : "none";
 }
+// condState(), except a status already toggled on the pad shows its pending state
 function effState(T, x) {
   if (Object.prototype.hasOwnProperty.call(ui.pend, x)) return ui.pend[x] ? "all" : "none";
   return condState(T, x);
@@ -1014,6 +1040,7 @@ function menuHTML(T) {
     return mbtn(T, x);
   }
 }
+// One status button of the pad menu, showing all / some / none for the selection
 function mbtn(T, x) {
   var s = effState(T, x);
   return (
@@ -1036,18 +1063,15 @@ function spName(x) {
     m = r.match(/^([^:(]+?)\s*(?:\(|:)/);
   return (m ? m[1] : nm(x)).replace(/\u2019/g, "'").toLowerCase();
 }
+// Spell-effect statuses (SPELLS) named in this encounter's stat blocks or player spell lists, so the pad menu offers them first
 function present() {
   var t = "";
   S.list.forEach(function (c) {
     if (c.kind === "pc") {
-      var l = S.lib.find(function (x) {
-        return x.id === c.libId;
-      });
+      var l = libOf(c);
       if (l && l.spells) t += "|" + l.spells.join("|");
     } else if (c.kind === "mon") {
-      var m = MON.find(function (x) {
-        return x.id === c.monId;
-      });
+      var m = monById(c.monId);
       if (m)
         ["traits", "actions", "bonus", "react", "leg"].forEach(function (f) {
           (m[f] || []).forEach(function (e) {
@@ -1066,6 +1090,7 @@ function present() {
     return new RegExp("(^|[^a-z])" + n + "($|[^a-z])").test(t);
   });
 }
+// Status grid of the pad menu: a search result, else the common ones plus those present in the encounter
 function spellGrid(T) {
   var q = (ui.mq || "").trim().toLowerCase(),
     L;
@@ -1097,6 +1122,114 @@ function spellGrid(T) {
         return mbtn(T, x);
       }).join("")
     : '<div class="muted" style="grid-column:1/-1;font-size:.85rem">No match. Try a spell or ability name.</div>';
+}
+// Pad summary: everything one Apply will do (amount in the chosen mode, half, max HP, statuses on/off)
+// Two amount slots: main and extra. ui.amt / ui.dtype always hold the slot being edited, ui.amtO / ui.dtO the other one.
+function slot(i) {
+  return i === (ui.ax || 0) ? { v: ui.amt || 0, dt: ui.dtype || "" } : { v: ui.amtO || 0, dt: ui.dtO || "" };
+}
+// Make amount slot i the one being edited (the wheels always edit ui.amt / ui.dtype)
+function swapSlot(i) {
+  if (i === (ui.ax || 0)) return;
+  var v = ui.amt,
+    d = ui.dtype;
+  ui.amt = ui.amtO || 0;
+  ui.dtype = ui.dtO || "";
+  ui.amtO = v;
+  ui.dtO = d;
+  ui.ax = i;
+}
+// Amount slots with a value: main, plus extra when it is open
+function padSlots() {
+  return [slot(0)].concat(ui.ex ? [slot(1)] : []).filter(function (x) {
+    return x.v > 0;
+  });
+}
+// One line saying what Apply will do to the selection (damage, healing, temp HP, max HP, statuses on / off)
+function padSum(pk) {
+  var SL = padSlots(),
+    p = [],
+    h = function (n) {
+      return ui.half ? Math.floor(n / 2) : n;
+    },
+    D = SL.filter(function (x) {
+      return !SPEC[x.dt];
+    });
+  if (D.length)
+    p.push(
+      D.map(function (x) {
+        return h(x.v) + (x.dt ? " " + x.dt : "");
+      }).join(" + ") +
+        " damage" +
+        (ui.half ? " (half)" : "") +
+        (ui.mx ? " and max HP" : ""),
+    );
+  SL.forEach(function (x) {
+    if (x.dt === "heal") p.push("heal " + x.v);
+    else if (x.dt === "temp") p.push(x.v + " temp HP");
+    else if (x.dt === "maxhp") p.push("max HP \u2212" + x.v);
+  });
+  pk.forEach(function (k) {
+    p.push((ui.pend[k] ? "+ " : "\u2212 ") + nm(k));
+  });
+  return p.map(esc).join(" \u00b7 ");
+}
+// Apply the pending status changes (ui.pend) to creatures T: blocked immunities are skipped and returned as notes
+function applyPend(T) {
+  var skip = [],
+    fx = curFx();
+  Object.keys(ui.pend).forEach(function (x) {
+    if (fx && fx.st === x && ui.pend[x]) {
+      fxApplyStatus(T, fx).forEach(function (n) {
+        skip.push(n + " (" + esc(nm(x)) + ")");
+      });
+      return;
+    }
+    T.forEach(function (c) {
+      var i = c.conds.indexOf(x);
+      if (ui.pend[x] && condBlocked(c, x)) {
+        skip.push(esc(c.name) + " (" + esc(nm(x)) + ")");
+        return;
+      }
+      if (ui.pend[x]) {
+        if (i < 0) {
+          c.conds.push(x);
+          expSet(c, x);
+          ccSet(c, x);
+          linkAdd(c, x);
+          if (x === "Shield") c.rx = true;
+          if (STG[x]) stgSet(c, x, STG[x], ui.act ? ui.act.d : {}, ui.act ? ui.act.n : nm(x));
+        }
+      } else if (i >= 0) {
+        c.conds.splice(i, 1);
+        if (x === "Dead" && c.kind === "pc" && c.hp <= 0 && c.ds && c.ds.f >= 3) c.ds.f = 2;
+      }
+    });
+  });
+  T.forEach(function (c) {
+    incSync(c, true);
+  });
+  return skip;
+}
+// Reset the pad after Apply or Cancel (selection, amounts, types, menus), keeping an effect's own status ready
+function finishPad() {
+  var fx = curFx();
+  ui.tpk = false;
+  ui.dtype = (fx && fx.dt) || "";
+  ui.sel = {};
+  ui.amt = 0;
+  ui.amtO = 0;
+  ui.dtO = "";
+  ui.ax = 0;
+  ui.ex = false;
+  ui.menu = false;
+  ui.pend = {};
+  ui.half = false;
+  ui.mx = false;
+  if (fx && fx.st) ui.pend[fx.st] = true;
+  ui.mq = "";
+  ui.confirmRemove = false;
+  ui.rv = {};
 }
 // Action pad at the bottom: amount and damage-type wheels, Half / Extra / Max HP, statuses, target chips while an action runs, one Apply.
 function renderPad() {
@@ -1272,7 +1405,7 @@ function renderPad() {
   var tw = $("#twheel");
   if (tw) {
     wheelFit(tw);
-    tw.scrollTop = (TL().length + Math.max(0, TL().indexOf(ui.dtype || ""))) * IH;
+    tw.scrollTop = (TORD.length + Math.max(0, TORD.indexOf(ui.dtype || ""))) * IH;
   }
 }
 // Add > Monsters: search results for the name, type and CR filters (first 40), with quantity steppers.

@@ -32,6 +32,7 @@ function pDmg(t) {
     });
   return o;
 }
+// The 2024 conditions named in a text, each once, in order of appearance
 function pConds(t) {
   var o = [];
   (
@@ -44,6 +45,7 @@ function pConds(t) {
   if (/Exhaustion level/i.test(t) && o.indexOf("Exhaustion") < 0) o.push("Exhaustion");
   return o;
 }
+// Spell lists of a Spellcasting text by frequency: [{per: "At will" / "2/Day each", n: uses, list: [names]}]
 function pSpells(t) {
   // "At Will: A, B 2/Day Each: C 1/Day: D" -> [{per:'At will',n:0,list:[...]}, {per:'2/Day each',n:2,list:[...]}]
   var g = [],
@@ -361,6 +363,7 @@ function actsOf(m) {
 // exNorm(text): forgiving reading of what a DM types, so small slips still parse: lower-case damage types, dice
 // without the average ("1d8+3 slashing" → "7 (1d8+3) Slashing"), and "+4 to hit" without "Melee Attack Roll:".
 var EXDT = "(acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder)";
+// Tidy an action typed in the ✎ editor so the parser reads it like stat-block text (damage types and conditions capitalised)
 function exNorm(t) {
   t = String(t || "").trim();
   t = t.replace(new RegExp("\\b" + EXDT + "\\b(?= damage)", "gi"), function (w) {
@@ -383,13 +386,10 @@ function exNorm(t) {
 // The stat block a creature acts with: its own (MON) plus its added actions, or only the added ones with hideBase.
 // Players get a small stat block made of their added actions. Cached per creature until its extras change.
 var MFOR = {};
+// The stat block this creature acts with: its own, plus actions and spells added in ✎ (and without the base ones if hidden); cached per change
 function monFor(c) {
   if (!c) return null;
-  var m =
-    c.monId &&
-    MON.find(function (x) {
-      return x.id === c.monId;
-    });
+  var m = c.monId && monById(c.monId);
   var X = (c.x || []).filter(function (x) {
     return SECF[x.t] && x.t !== "l" && (x.n || x.d);
   });
@@ -498,9 +498,11 @@ function exReads(x, c) {
 }
 // ---- Stage B: cards built from the parsed actions (turn card and stat block share these) ----
 var SECF = { a: "actions", b: "bonus", r: "react", l: "leg" };
+// The stat-block text of parsed action p
 function rawOf(m, p) {
   return ((m[SECF[p.sec]] || [])[p.i] || ["", ""])[1];
 }
+// The limit tags of an action card: X/Day, Recharge, legendary cost
 function limHTML(p) {
   var h = "";
   if (p.uses) h += '<span class="lim">' + p.uses.n + "/Day</span>";
@@ -597,6 +599,7 @@ function nestOf(A, p) {
   });
   return out;
 }
+// Open spell or status n in the Spells tab, remembering where Back returns to
 function openSpell(n) {
   if (!ui.refBack) ui.refBack = ui.drawer ? S.tab : "close";
   ui.drawer = true;
@@ -685,9 +688,6 @@ function refHTML() {
               "</div>"
             : "";
       if (red === "2014" && x14) x = x14;
-      var cap = function (t) {
-        return t.charAt(0).toUpperCase() + t.slice(1);
-      };
       return (
         back +
         "<h3>" +
@@ -841,113 +841,6 @@ function refList(C, SP) {
   h += ih;
   return h || '<p class="muted">Nothing found.</p>';
 }
-function renderDrawer() {
-  var dr = $("#drawer");
-  dr.hidden = !ui.drawer;
-  document.body.classList.toggle("drawon", ui.drawer);
-  if (!ui.drawer) return;
-  // Two menus share the drawer: the Add menu (+ Add) and the Defences menu (🛡, ui.dmode='def'). Each keeps its own tab bar,
-  // so Stat block / Edit opened from Defences come back to Defences.
-  // A third, the Data menu (toolbar Data, ui.dmode='data', 27 Nov): Session, Sources, Backup as its tabs (S.tab='data', S.dsec).
-  // Encounters moved from Data to the Add menu (S.tab='enc'). No Close button: tapping the open tab or the toolbar button closes.
-  if (S.tab === "data" && S.dsec === "enc") {
-    S.tab = "enc"; // a saved jump to the old Data → Encounters
-    ui.dmode = "add";
-  }
-  if (S.tab === "data") ui.dmode = "data";
-  else if (ui.dmode === "data") ui.dmode = "add";
-  if (ui.dmode === "def" && ["def", "stat", "edit", "ref"].indexOf(S.tab) < 0) ui.dmode = "add"; // a tab the Defences menu doesn't have: back to the Add menu
-  var tb = function (t, lab) {
-      return '<button class="tab' + (S.tab === t ? " on" : "") + '" data-act="tab" data-t="' + t + '">' + lab + "</button>";
-    },
-    hasEd = S.edit != null && findC(S.edit);
-  var bar =
-    ui.dmode === "data"
-      ? DSEC.map(function (d) {
-          return '<button class="tab' + (dataSec() === d[0] ? " on" : "") + '" data-act="dsec" data-s="' + d[0] + '">' + d[1] + "</button>";
-        }).join("")
-      : ui.dmode === "def"
-        ? tb("def", "Defences") + tb("stat", "Stat block") + (hasEd ? tb("edit", "Edit") : "") + tb("ref", "Spells")
-        : tb("add", "Add") +
-          tb("enc", "Encounters") +
-          tb("stat", "Stat block") +
-          (hasEd ? tb("edit", "Edit") : "") +
-          tb("ref", '<span class="lg">Spells &amp; Conditions</span><span class="sh">Spells</span>');
-  dr.innerHTML =
-    '<div class="dtop"><div class="dh' +
-    (ui.dmode !== "def" && hasEd ? " many" : "") +
-    '">' +
-    bar +
-    "</div>" +
-    (S.tab === "add" ? addTopHTML() : "") +
-    "</div>" +
-    (S.tab === "def"
-      ? defHTML()
-      : S.tab === "add"
-        ? addPanelHTML()
-        : S.tab === "ref"
-          ? refHTML()
-          : S.tab === "data"
-            ? dataHTML()
-            : S.tab === "enc"
-              ? encTabHTML()
-              : S.tab === "edit"
-                ? editHTML()
-                : statHTML());
-  var hw = $("#ddcwheel");
-  if (hw) {
-    ui.ddcIgnore = Date.now() + 250;
-    hw.scrollLeft = ((ui.ddc || 10) - 1) * IH;
-  }
-}
-// A grapple ends when the grappler is gone, at 0 HP or Incapacitated
-function grabSweep() {
-  S.list.forEach(function (t) {
-    if (t.gb == null) return;
-    if (t.conds.indexOf("Grappled") < 0) {
-      delete t.gb;
-      delete t.gdc;
-      return;
-    }
-    var g = findC(t.gb);
-    if (!g || g.hp <= 0 || g.conds.indexOf("Incapacitated") >= 0) {
-      t.conds.splice(t.conds.indexOf("Grappled"), 1);
-      delete t.gb;
-      delete t.gdc;
-      incSync(t, false);
-      toast(esc(t.name) + " is no longer Grappled" + (g ? " (" + esc(g.name) + " can\u2019t hold on)" : ""));
-    }
-  });
-}
-function renderBoard() {
-  if (NETV) {
-    renderAnn();
-    renderBar();
-    renderStrip();
-    renderMe();
-    renderAskV();
-    renderFeed();
-    return;
-  }
-  if (!RO) {
-    ccSweep();
-    S.list.forEach(linkSweep);
-    grabSweep();
-  }
-  renderAnn();
-  renderAskV();
-  renderFeed();
-  renderBar();
-  renderStrip();
-  renderTurn();
-  renderTable();
-  renderPad();
-}
-function renderAll() {
-  document.body.classList.toggle("present", ui.present);
-  renderBoard();
-  renderDrawer();
-}
 // D&D Beyond import (dndbeyond.json, written by the GitHub workflow). New characters are added; a character already in the
 // library (same D&D Beyond id, or same name) is updated field by field: empty fields fill in, differences wait in ui.merge
 // for Keep / Use D&D Beyond. A kept value is remembered so the same difference isn't asked again.
@@ -972,9 +865,9 @@ var DDBF = [
   ["cls", "Class"],
   ["race", "Species"],
 ];
+// Value of field k (DDBF) in a D&D Beyond character, in the library's shape
 function ddbVal(p, k) {
-  var A = AK;
-  if (A.indexOf(k) >= 0) return p.abilities ? p.abilities[k] : null;
+  if (AK.indexOf(k) >= 0) return p.abilities ? p.abilities[k] : null;
   return {
     ac: p.ac,
     hp: p.hp,
@@ -991,12 +884,13 @@ function ddbVal(p, k) {
     race: p.race,
   }[k];
 }
+// Value of field k (DDBF) in a library character, in the same shape as ddbVal() so the two compare
 function libVal(l, k) {
-  var A = AK;
-  if (A.indexOf(k) >= 0) return l.abil ? l.abil[k] : null;
+  if (AK.indexOf(k) >= 0) return l.abil ? l.abil[k] : null;
   if (k === "adv") return l.adv ? { a: l.adv.slice().sort(), n: l.advNote || "" } : null;
   return l[k];
 }
+// A field value as short text for the merge card ("—" when empty)
 function ddbShow(k, v) {
   if (v == null || v === "") return "—";
   if (Array.isArray(v)) return v.length ? v.join(", ") : "none";
@@ -1016,9 +910,9 @@ function ddbShow(k, v) {
     );
   return "" + v;
 }
+// Write a D&D Beyond value into a library character (defences keep the ones added by hand)
 function ddbSet(l, k, v, p) {
-  var A = AK;
-  if (A.indexOf(k) >= 0) {
+  if (AK.indexOf(k) >= 0) {
     l.abil = Object.assign({}, l.abil || {});
     l.abil[k] = v;
   } else if (k === "adv") {
@@ -1105,6 +999,7 @@ function ddbUpdate(P) {
     (ui.merge.length ? " " + ui.merge.length + " difference" + (ui.merge.length > 1 ? "s" : "") + " to check above." : "")
   );
 }
+// Settle one D&D Beyond difference: use their value, or keep ours (remembered so it is not asked again)
 function ddbPick(i, use) {
   var m = ui.merge[i];
   if (!m) return;
@@ -1120,13 +1015,14 @@ function ddbPick(i, use) {
   }
   ui.merge.splice(i, 1);
 }
+// Card listing the D&D Beyond differences with Keep / Use D&D Beyond for each and for all
 function mergeHTML() {
   var M = ui.merge || [];
   if (!M.length) return "";
   return (
     '<div class="cx"><h3>D&amp;D Beyond differs (' +
     M.length +
-    ')</h3><div class="row"><button data-act="mall" data-v="1" style="flex:1">Use D&amp;D Beyond for all</button><button data-act="mall" data-v="0" style="flex:1">Keep all</button></div>' +
+    ')</h3><div class="row"><button class="grow" data-act="mall" data-v="1">Use D&amp;D Beyond for all</button><button class="grow" data-act="mall" data-v="0">Keep all</button></div>' +
     M.map(function (m, i) {
       var l =
         S.lib.find(function (x) {
@@ -1150,152 +1046,4 @@ function mergeHTML() {
     }).join("") +
     "</div>"
   );
-}
-function khpDiff(l) {
-  return !!(l.k && l.hpEst && l.hp !== l.hpEst);
-}
-function parseChar(t) {
-  var name = t.split(",")[0].trim();
-  if (!name) return null;
-  var ac = (t.match(/AC\s*(\d+)/i) || [])[1],
-    hp = (t.match(/HP\s*(\d+)/i) || [])[1],
-    ini = (t.match(/init\w*\s*([+-]?\d+)/i) || [])[1],
-    lv = (t.match(/(?:lvl|level|lv)\s*(\d+)/i) || [])[1];
-  return { name: name, ac: ac ? +ac : null, hp: hp ? +hp : null, ib: ini ? +ini : 0, lvl: lv ? Math.min(20, +lv) : null };
-}
-function findC(id) {
-  return S.list.find(function (x) {
-    return x.id === +id;
-  });
-}
-// Stat block tab follows the table: the most recently tapped selected creature, else the last one selected.
-function statPick() {
-  var id = ui.sel[ui.lastSel] ? ui.lastSel : Object.keys(ui.sel)[0] || ui.lastSel,
-    c = id != null && findC(id);
-  if (!c || c.kind === "fx") return;
-  S.stat = c.kind === "mon" ? c.monId : "pc";
-  S.statC = c.id;
-}
-function pruneSel() {
-  Object.keys(ui.sel).forEach(function (k) {
-    if (!findC(k)) delete ui.sel[k];
-  });
-}
-// Pad summary: everything one Apply will do (amount in the chosen mode, half, max HP, statuses on/off)
-// Two amount slots: main and extra. ui.amt / ui.dtype always hold the slot being edited, ui.amtO / ui.dtO the other one.
-function slot(i) {
-  return i === (ui.ax || 0) ? { v: ui.amt || 0, dt: ui.dtype || "" } : { v: ui.amtO || 0, dt: ui.dtO || "" };
-}
-function swapSlot(i) {
-  if (i === (ui.ax || 0)) return;
-  var v = ui.amt,
-    d = ui.dtype;
-  ui.amt = ui.amtO || 0;
-  ui.dtype = ui.dtO || "";
-  ui.amtO = v;
-  ui.dtO = d;
-  ui.ax = i;
-}
-function padSlots() {
-  return [slot(0)].concat(ui.ex ? [slot(1)] : []).filter(function (x) {
-    return x.v > 0;
-  });
-}
-function padSum(pk) {
-  var SL = padSlots(),
-    p = [],
-    h = function (n) {
-      return ui.half ? Math.floor(n / 2) : n;
-    },
-    D = SL.filter(function (x) {
-      return !SPEC[x.dt];
-    });
-  if (D.length)
-    p.push(
-      D.map(function (x) {
-        return h(x.v) + (x.dt ? " " + x.dt : "");
-      }).join(" + ") +
-        " damage" +
-        (ui.half ? " (half)" : "") +
-        (ui.mx ? " and max HP" : ""),
-    );
-  SL.forEach(function (x) {
-    if (x.dt === "heal") p.push("heal " + x.v);
-    else if (x.dt === "temp") p.push(x.v + " temp HP");
-    else if (x.dt === "maxhp") p.push("max HP \u2212" + x.v);
-  });
-  pk.forEach(function (k) {
-    p.push((ui.pend[k] ? "+ " : "\u2212 ") + nm(k));
-  });
-  return p.map(esc).join(" \u00b7 ");
-}
-function applyPend(T) {
-  var skip = [],
-    fx = curFx();
-  Object.keys(ui.pend).forEach(function (x) {
-    if (fx && fx.st === x && ui.pend[x]) {
-      fxApplyStatus(T, fx).forEach(function (n) {
-        skip.push(n + " (" + esc(nm(x)) + ")");
-      });
-      return;
-    }
-    T.forEach(function (c) {
-      var i = c.conds.indexOf(x);
-      if (ui.pend[x] && condBlocked(c, x)) {
-        skip.push(esc(c.name) + " (" + esc(nm(x)) + ")");
-        return;
-      }
-      if (ui.pend[x]) {
-        if (i < 0) {
-          c.conds.push(x);
-          expSet(c, x);
-          ccSet(c, x);
-          linkAdd(c, x);
-          if (x === "Shield") c.rx = true;
-          if (STG[x]) stgSet(c, x, STG[x], ui.act ? ui.act.d : {}, ui.act ? ui.act.n : nm(x));
-        }
-      } else if (i >= 0) {
-        c.conds.splice(i, 1);
-        if (x === "Dead" && c.kind === "pc" && c.hp <= 0 && c.ds && c.ds.f >= 3) c.ds.f = 2;
-      }
-    });
-  });
-  T.forEach(function (c) {
-    incSync(c, true);
-  });
-  return skip;
-}
-function finishPad() {
-  var fx = curFx();
-  ui.tpk = false;
-  ui.dtype = (fx && fx.dt) || "";
-  ui.sel = {};
-  ui.amt = 0;
-  ui.amtO = 0;
-  ui.dtO = "";
-  ui.ax = 0;
-  ui.ex = false;
-  ui.menu = false;
-  ui.pend = {};
-  ui.half = false;
-  ui.mx = false;
-  if (fx && fx.st) ui.pend[fx.st] = true;
-  ui.mq = "";
-  ui.confirmRemove = false;
-  ui.rv = {};
-}
-function nextIdExcluding(T) {
-  var ids = {};
-  T.forEach(function (c) {
-    ids[c.id] = true;
-  });
-  var O = order();
-  var idx = O.findIndex(function (c) {
-    return c.id === S.turnId;
-  });
-  for (var k = 1; k <= O.length; k++) {
-    var c = O[(idx + k) % O.length];
-    if (!ids[c.id] && !isOut(c)) return c.id;
-  }
-  return null;
 }

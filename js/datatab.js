@@ -122,7 +122,7 @@ var GPACK = [
   ["ooze", "Ooze and fungus", ["ooze"], /myconid|violet fungus|shrieker|gas spore|shambling/i],
   ["vault", "Vault guardians", ["construct"], /mimic|gargoyle|animated|golem|helmed|shield guardian|flameskull/i],
 ];
-// Encounter twists (TWISTS, twistDraw) live in js/flavour.js, shared with Add > Effects > Random effect.
+// Encounter twists (TWEFFECTS, twistDraw) live in js/flavour.js, shared with Add > Effects > Random effect.
 function genOpt() {
   S.gen = S.gen || {};
   var G = S.gen;
@@ -142,10 +142,12 @@ function genOpt() {
   if (G.fresh == null) G.fresh = false;
   return G;
 }
+// Whether monster m fits a keyword rule [key, label, types, name pattern]: its type is listed or its name matches (whole-word start)
 function genRule(e, m) {
   if (!e[4]) e[4] = new RegExp("\\b(?:" + e[3].source + ")", "i");
   /* keywords match at the start of a word (so "rat" does not match Infiltrator) */ return e[2].indexOf(m.ctype) >= 0 || e[4].test(m.name);
 }
+// Whether monster m fits the chosen theme pack, or the environment (habitat list first, keyword rules for sites and monsters without one)
 function genFits(m, env, pack) {
   if (pack) {
     var k = GPACK.find(function (x) {
@@ -168,9 +170,11 @@ function genFits(m, env, pack) {
   }
   return genRule(e, m);
 }
+// CR text as a number ("1/4" → 0.25)
 function crNum(cr) {
   return cr === "1/8" ? 0.125 : cr === "1/4" ? 0.25 : cr === "1/2" ? 0.5 : +cr;
 }
+// XP budget for a difficulty from the players in the tracker (2024 table by level), or {err} when there is no party
 function genBudget(diff) {
   var P = S.list.filter(function (c) {
       return c.kind === "pc";
@@ -350,6 +354,7 @@ function genRoll(keep) {
   if (G.tw) best.twist = twistDraw();
   return best;
 }
+// Short title of a generated encounter: theme and the monsters ("Forest: 3 Wolf, Dryad")
 function genTitle(R) {
   var G = genOpt(),
     th = (GPACK.find(function (x) {
@@ -384,6 +389,7 @@ function genList(R) {
   S.next = keepN;
   return L;
 }
+// The twist of a generated encounter as a hidden effect row (DM-only, initiative 20), or null
 function genTwistFx(R) {
   return R.twist
     ? {
@@ -520,9 +526,7 @@ function endSummary() {
     pp = 0,
     it = [];
   M.forEach(function (c) {
-    var m = MON.find(function (x) {
-      return x.id === c.monId;
-    });
+    var m = monById(c.monId);
     if (c.fled || !m || ["beast", "ooze", "plant", "elemental", "construct"].indexOf(m.ctype) >= 0 || /^swarm/i.test(m.name)) return;
     var cr = crNum(c.cr);
     if (cr <= 4) gp += d(3, 6);
@@ -565,6 +569,7 @@ function endSummary() {
       (S.endSum.loot.length ? " · loot: " + esc(S.endSum.loot.join(", ")) : ""),
   );
 }
+// The "Last combat" card: XP total and share per player, defeated / fled counts, Treasure from it
 function endHTML() {
   var E = S.endSum;
   if (!E) return "";
@@ -628,6 +633,7 @@ var ARTS = {
   750: ["a gem-set gold circlet", "a framed miniature portrait in gold", "a silver dagger with a garnet pommel"],
   2500: ["a platinum ring with a star sapphire", "a gold-and-enamel music box"],
 };
+// Treasure worth about v GP: converted into a diamond, gems, art objects and coins (unless S.lootConv is off), plus the consumables cons
 function lootBuild(v, cons) {
   v = Math.max(0, Math.floor(+v || 0));
   var it = [],
@@ -732,6 +738,7 @@ function lootSplit(L) {
     });
   return Sh;
 }
+// The treasure and its split as Discord-ready text
 function lootText() {
   var L = S.loot,
     E = S.endSum;
@@ -756,6 +763,7 @@ function lootText() {
   if (E) t += "\nXP: " + E.xp + (E.pn ? " (" + E.each + " each)" : "");
   return t.slice(0, 1900);
 }
+// Post text to the Discord webhook in S.hook (checked to be a Discord webhook URL first); what names it in the toast
 function discordSend(text, what) {
   if (!/^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(S.hook || "")) {
     toast("Add a Discord webhook link first (Data → Session → Treasure).");
@@ -774,6 +782,7 @@ function discordSend(text, what) {
     },
   );
 }
+// Treasure card: value box, the items rolled, the split between players and the Discord button
 function lootHTML() {
   var L = S.loot,
     ok = /^https:\/\/\S+\/api\/webhooks\//.test(S.hook || "");
@@ -824,6 +833,7 @@ function lootHTML() {
     (S.hook && !ok ? "<p><b>That does not look like a Discord webhook link.</b></p>" : "");
   return h;
 }
+// Treasure buttons: roll (lootgo), reroll, split and send
 function lootAct(act) {
   if (act === "lootgo") {
     var v = $("#lootv").value;
@@ -991,6 +1001,7 @@ function genHTML() {
       "</p></div>";
   return h;
 }
+// Generator buttons: roll keeping locked items, lock / unlock, add to the tracker, save to the library, rescale
 function genAct(act, b) {
   var R = ui.genRes,
     ok = R && R.items;
@@ -1052,6 +1063,7 @@ function genAct(act, b) {
   }
   renderDrawer();
 }
+// Save encounter form: name, notes, and Save / Update for what is on the board
 function encHTML() {
   return (
     '<input class="search" id="encname" type="text" maxlength="50" placeholder="Encounter name, e.g. Bandit ambush" value="' +
@@ -1087,9 +1099,7 @@ function encLoadHTML() {
           fx = e.list.length - mon.length,
           cnt = {};
         mon.forEach(function (c) {
-          var m = MON.find(function (x) {
-            return x.id === c.monId;
-          });
+          var m = monById(c.monId);
           var n = c.cg || (m ? m.name : c.name);
           cnt[n] = (cnt[n] || 0) + 1;
         });
@@ -1135,6 +1145,7 @@ var DSEC = [
   ["src", "Sources"],
   ["bak", "Backup"],
 ];
+// The open Data menu section (Session, Sources or Backup); Session when S.dsec is unknown
 function dataSec() {
   return DSEC.some(function (d) {
     return d[0] === S.dsec;
@@ -1162,12 +1173,14 @@ function encTabHTML() {
 }
 // A Data card that folds: tap the title to open or close it (open state in ui.dopen, defaults in DOPEN; 27 Nov).
 var DOPEN = { load: true, save: false, gen: false, perm: true, rest: true, last: true, loot: false, links: true, svrec: false, log: false };
+// Whether fold card k is open: the user's choice, else a context default (Save after loading, Treasure after a combat), else DOPEN
 function dopen(k) {
   ui.dopen = ui.dopen || {};
   if (k === "save" && encCur() && ui.dopen.save == null) return true; // an encounter loaded on the board: Save changes is the next step
   if (k === "loot" && S.loot && ui.dopen.loot == null) return true; // End combat filled in the treasure
   return ui.dopen[k] != null ? ui.dopen[k] : !!DOPEN[k];
 }
+// A Data card that folds open / closed on its title (k = key in ui.dopen)
 function dfold(k, title, hint, body) {
   var on = dopen(k);
   return (
@@ -1188,9 +1201,11 @@ function dfold(k, title, hint, body) {
     "</section>"
   );
 }
+// A Data card that is always open
 function dcard(title, hint, body) {
   return '<section class="dcard"><h3>' + title + "</h3>" + (hint ? '<p class="muted">' + hint + "</p>" : "") + body + "</section>";
 }
+// The Encounters tab: Load encounters, Save encounter and the generator as fold cards
 function dataEncHTML() {
   return (
     dfold(
@@ -1208,6 +1223,7 @@ function dataEncHTML() {
     dfold("gen", "Encounter generator", "Random monsters that fit the XP budget of the party in the tracker (2024 rules).", genHTML())
   );
 }
+// Data → Session: last combat, player permissions, rests, table view and links, saving throw record, combat log
 function dataSessHTML() {
   var nl = (S.logs || []).length;
   return (
@@ -1265,6 +1281,7 @@ function whenTxt(at) {
     (d.toDateString() === new Date().toDateString() ? "today" : d.getDate() + " " + d.toLocaleString("en", { month: "short" })) + " " + hm
   );
 }
+// Data → Sources: characters (Kanka, D&D Beyond), rules edition, reference data, your files
 function dataSrcHTML() {
   var ns = REF && REF.spells ? REF.spells.length : 0;
   return (
@@ -1363,6 +1380,7 @@ function dataSrcHTML() {
     )
   );
 }
+// Data → Backup: export and import one backup file
 function dataBakHTML() {
   var nm = CUSTOM.reduce(function (n, f) {
     return n + f.monsters.length;
@@ -1382,6 +1400,7 @@ function dataBakHTML() {
       '<div class="row"><button class="add" data-act="export">Export everything</button><button data-act="import">Import file…</button></div>',
   );
 }
+// The Data menu body for the open section, with the message line
 function dataHTML() {
   if (!REF) refLoad();
   var sec = dataSec();

@@ -1,13 +1,69 @@
 // Encounters app, part 6 of 11: drawer panels: stat block, Add (monsters / party / effects), loading prepared encounters.
-// ================= 5. DRAWER PANELS: stat block, Add (monsters / party / effects), encounters, data, edit, rules =================
+// ================= DRAWER: renderDrawer() picks the menu and tab; stat block, Add (monsters / party / effects), loading encounters =================
+function renderDrawer() {
+  var dr = $("#drawer");
+  dr.hidden = !ui.drawer;
+  document.body.classList.toggle("drawon", ui.drawer);
+  if (!ui.drawer) return;
+  // Two menus share the drawer: the Add menu (+ Add) and the Defences menu (🛡, ui.dmode='def'). Each keeps its own tab bar,
+  // so Stat block / Edit opened from Defences come back to Defences.
+  // A third, the Data menu (toolbar Data, ui.dmode='data', 27 Nov): Session, Sources, Backup as its tabs (S.tab='data', S.dsec).
+  // Encounters moved from Data to the Add menu (S.tab='enc'). No Close button: tapping the open tab or the toolbar button closes.
+  if (S.tab === "data" && S.dsec === "enc") {
+    S.tab = "enc"; // a saved jump to the old Data → Encounters
+    ui.dmode = "add";
+  }
+  if (S.tab === "data") ui.dmode = "data";
+  else if (ui.dmode === "data") ui.dmode = "add";
+  if (ui.dmode === "def" && ["def", "stat", "edit", "ref"].indexOf(S.tab) < 0) ui.dmode = "add"; // a tab the Defences menu doesn't have: back to the Add menu
+  var tb = function (t, lab) {
+      return '<button class="tab' + (S.tab === t ? " on" : "") + '" data-act="tab" data-t="' + t + '">' + lab + "</button>";
+    },
+    hasEd = S.edit != null && findC(S.edit);
+  var bar =
+    ui.dmode === "data"
+      ? DSEC.map(function (d) {
+          return '<button class="tab' + (dataSec() === d[0] ? " on" : "") + '" data-act="dsec" data-s="' + d[0] + '">' + d[1] + "</button>";
+        }).join("")
+      : ui.dmode === "def"
+        ? tb("def", "Defences") + tb("stat", "Stat block") + (hasEd ? tb("edit", "Edit") : "") + tb("ref", "Spells")
+        : tb("add", "Add") +
+          tb("enc", "Encounters") +
+          tb("stat", "Stat block") +
+          (hasEd ? tb("edit", "Edit") : "") +
+          tb("ref", '<span class="lg">Spells &amp; Conditions</span><span class="sh">Spells</span>');
+  dr.innerHTML =
+    '<div class="dtop"><div class="dh' +
+    (ui.dmode !== "def" && hasEd ? " many" : "") +
+    '">' +
+    bar +
+    "</div>" +
+    (S.tab === "add" ? addTopHTML() : "") +
+    "</div>" +
+    (S.tab === "def"
+      ? defHTML()
+      : S.tab === "add"
+        ? addPanelHTML()
+        : S.tab === "ref"
+          ? refHTML()
+          : S.tab === "data"
+            ? dataHTML()
+            : S.tab === "enc"
+              ? encTabHTML()
+              : S.tab === "edit"
+                ? editHTML()
+                : statHTML());
+  var hw = $("#ddcwheel");
+  if (hw) {
+    ui.ddcIgnore = Date.now() + 250;
+    hw.scrollLeft = ((ui.ddc || 10) - 1) * IH;
+  }
+}
+// Stat block tab: a player's sheet summary, or the monster's full stat block with this creature's changes (name, added actions) on top
 function statHTML() {
   if (S.stat === "pc") {
     var pc = findC(S.statC),
-      kl =
-        pc &&
-        S.lib.find(function (l) {
-          return l.id === pc.libId;
-        });
+      kl = pc && libOf(pc);
     if (!kl) return '<p class="muted">This character is not in the party library.</p>';
     var ab = kl.abil || {};
     return (
@@ -81,12 +137,10 @@ function statHTML() {
       (kl.url || kl.durl ? "" : '<p class="muted">Not linked to Kanka or D&amp;D Beyond. Add scores and defences with ✎ Edit.</p>')
     );
   }
-  var m = MON.find(function (x) {
-    return x.id === S.stat;
-  });
+  var m = monById(S.stat);
   if (!m) return '<p class="muted">Tap ⓘ on a monster in the table, or a name in the search list, to open its stat block here.</p>';
   var names = AB;
-  var ab = m.abil
+  var abH = m.abil
     .map(function (v, i) {
       return "<div><b>" + names[i] + "</b><span>" + esc(v) + " (" + sgn(mod(+v)) + ")</span></div>";
     })
@@ -198,7 +252,7 @@ function statHTML() {
     esc(m.cr) +
     "</dd></dl>" +
     '<div class="abil">' +
-    ab +
+    abH +
     "</div><dl>" +
     ex +
     "</dl>" +
@@ -210,6 +264,7 @@ function statHTML() {
     "</div>"
   );
 }
+// A row of toggle buttons that set S[key] to one of opts ([value, label])
 function segHTML(label, key, opts) {
   return (
     '<div class="seg"><b>' +
@@ -233,6 +288,7 @@ function segHTML(label, key, opts) {
     "</div>"
   );
 }
+// A drop-down (first = the "all" option) whose change event carries data-act
 function selHTML(id, act, first, opts, cur) {
   return (
     '<select id="' +
@@ -252,10 +308,8 @@ function selHTML(id, act, first, opts, cur) {
     "</select>"
   );
 }
+// Monster search filters: type and CR from / to
 function filtHTML() {
-  var cap = function (t) {
-    return t.charAt(0).toUpperCase() + t.slice(1);
-  };
   var crs = CRS.map(function (x) {
     return [x, "CR " + x];
   });
@@ -281,6 +335,7 @@ var FXDUR = [
   ["fx", "1 round (until it acts again)"],
   ["e", "To end of target\u2019s next turn"],
 ];
+// One line describing an effect: damage, save and DC, the status it applies
 function fxSum(c) {
   var p = [];
   if (c.dd || c.dt) p.push((c.dd || "") + (c.dt ? " " + c.dt : "") + " damage");
@@ -293,9 +348,11 @@ function fxSum(c) {
     );
   return p.join(" · ");
 }
+// True if the effect does something on its turn (damage, save or status), so its turn offers Run
 function fxHas(c) {
   return !!(c.dd || c.dt || c.st || (c.sv !== "" && c.sv != null));
 }
+// Apply effect fx's status to creatures T, with its duration (until the effect ends or for its rounds); returns the immune ones
 function fxApplyStatus(T, fx) {
   var skip = [];
   T.forEach(function (c) {
@@ -319,6 +376,7 @@ function fxApplyStatus(T, fx) {
   });
   return skip;
 }
+// The effect whose turn it is when it is being run (ui.fxRun), else null
 function curFx() {
   var f = ui.fxRun != null && ui.fxRun === S.turnId ? findC(ui.fxRun) : null;
   return f && f.kind === "fx" ? f : null;
@@ -356,6 +414,7 @@ function fxNum(v) {
   var n = Math.floor(+v);
   return n >= 1 && n <= 99 ? n : 0;
 }
+// Empty values for the effect form
 function fxBlank() {
   return { name: "", init: "", desc: "", vis: true, dd: "", dt: "", sv: "", dc: "", st: "", dur: "", from: "", last: "" };
 }
@@ -400,6 +459,7 @@ function fxFields(f) {
     last: fxNum(f.last) || "",
   };
 }
+// Effect templates row: Random effect, built-in templates (FXT) and your own saved ones (S.fxLib)
 function fxTplHTML() {
   var L = S.fxLib || [];
   return (
@@ -495,7 +555,7 @@ function fxPanelHTML() {
     ) +
     selHTML("fxdur", "fxdur", "Normal duration", FXDUR.slice(1), f.dur) +
     "</div>" +
-    '<div class="row"><button class="add" data-act="addfx" style="flex:1">' +
+    '<div class="row"><button class="add grow" data-act="addfx">' +
     (ui.fxEdit && findC(ui.fxEdit) ? "Save changes" : "Add effect") +
     "</button>" +
     (ui.fxEdit && findC(ui.fxEdit) ? '<button data-act="fxcancel">Cancel edit</button>' : "") +
@@ -523,11 +583,7 @@ function encSumHTML() {
     if (!g[c.monId]) {
       g[c.monId] = {
         n: 0,
-        name: (
-          MON.find(function (m) {
-            return m.id === c.monId;
-          }) || c
-        ).name,
+        name: (monById(c.monId) || c).name,
       };
       o.push(c.monId);
     }
@@ -564,6 +620,7 @@ function encSumHTML() {
     "</div>"
   );
 }
+// The Add tab's switch: Monsters, Party, Effects
 function addTopHTML() {
   return (
     '<div class="sub"><button data-act="sub" data-s="monsters" class="' +
@@ -754,15 +811,15 @@ function partyHTML() {
     '<div class="row"><input id="newchar" type="text" placeholder="Name (optional: , AC 15, HP 28, init +3, lvl 2)" aria-label="New character"><button data-act="newchar">Save</button></div>' +
     '<div class="msg">Saved characters are reused every session. Tick who is at the table today.</div>' +
     (S.lib.length
-      ? '<div class="row"><button class="danger' +
+      ? '<div class="row"><button class="danger grow' +
         (ui.confirmLib ? " armed" : "") +
-        '" data-act="libclear" style="flex:1">' +
+        '" data-act="libclear">' +
         (ui.confirmLib
           ? "Tap again: delete all " + S.lib.length + " saved characters (Update from Kanka reloads them; hand-set AC/HP are lost)"
           : "Delete all saved characters…") +
         "</button></div>"
       : "") +
-    '<div class="dfoot"><button class="add" data-act="addparty" style="flex:1"' +
+    '<div class="dfoot"><button class="add grow" data-act="addparty"' +
     (tk.length ? "" : " disabled") +
     ">" +
     (tk.length
@@ -782,6 +839,21 @@ function partyHTML() {
     "</div>"
   );
 }
+// Quick-add text "Name, AC 15, HP 30, init +2, level 3" into character fields; null without a name
+function parseChar(t) {
+  var name = t.split(",")[0].trim();
+  if (!name) return null;
+  var ac = (t.match(/AC\s*(\d+)/i) || [])[1],
+    hp = (t.match(/HP\s*(\d+)/i) || [])[1],
+    ini = (t.match(/init\w*\s*([+-]?\d+)/i) || [])[1],
+    lv = (t.match(/(?:lvl|level|lv)\s*(\d+)/i) || [])[1];
+  return { name: name, ac: ac ? +ac : null, hp: hp ? +hp : null, ib: ini ? +ini : 0, lvl: lv ? Math.min(20, +lv) : null };
+}
+// True when Kanka's HP estimate differs from the HP in the library (offer to use it)
+function khpDiff(l) {
+  return !!(l.k && l.hpEst && l.hp !== l.hpEst);
+}
+// The Add tab body for the open switch (monster search results, effects form or party)
 function addPanelHTML() {
   var h = "";
   if (S.sub === "monsters") {
@@ -817,6 +889,7 @@ function encCur() {
     null
   );
 }
+// Save what is on the board (monsters and effects) as a named encounter, or update the one with that name; returns the message
 function encSave() {
   var nm = ui.encName.trim();
   if (!nm) return "Give the encounter a name first.";
@@ -877,9 +950,7 @@ function rerollMonInit() {
   snap("reroll initiative");
   S.list.forEach(function (c) {
     if (c.kind !== "mon") return;
-    var m = MON.find(function (x) {
-      return x.id === c.monId;
-    });
+    var m = monById(c.monId);
     if (!m) return;
     var r = d(20) + mod(+m.abil[1]);
     if (c.grp) {
@@ -891,6 +962,7 @@ function rerollMonInit() {
   });
   return n;
 }
+// Load encounter e: replaces monsters and effects (players stay; asks first), or adds them when add is set; returns the message
 function encLoad(e, add) {
   if (
     !add &&
@@ -932,9 +1004,7 @@ function encLoad(e, add) {
     }
     names[c.name] = 1;
     if (c.kind === "mon" && S.encRoll) {
-      var m = MON.find(function (x) {
-        return x.id === c.monId;
-      });
+      var m = monById(c.monId);
       if (m) {
         var r = d(20) + mod(+m.abil[1]);
         if (c.grp) {

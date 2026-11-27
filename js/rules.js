@@ -17,7 +17,7 @@ var TYPES = Array.from(
 var CRS = ["0", "1/8", "1/4", "1/2"];
 for (var q = 1; q <= 30; q++) CRS.push(String(q));
 
-// ================= 1. RULES DATA: XP tables, statuses, spell effects, exclusions =================
+// ================= RULES DATA: XP tables, statuses, spell effects, exclusions =================
 // Encounter XP (2024 DMG): XP by CR, and per-character budget [Low, Moderate, High] by level.
 var CRXP = {
   0: 10,
@@ -489,6 +489,7 @@ function linkAdd(c, x) {
     if (c.conds.indexOf(k) < 0) c.conds.push(k);
   });
 }
+// Remove statuses that were added because of another one (c.lc: Paralyzed from Hold Person ...) once their cause is gone
 function linkSweep(c) {
   if (!c.lc) return;
   var ch = false;
@@ -505,6 +506,25 @@ function linkSweep(c) {
     }
   });
   if (ch) incSync(c, false);
+}
+// A grapple ends when the grappler is gone, at 0 HP or Incapacitated
+function grabSweep() {
+  S.list.forEach(function (t) {
+    if (t.gb == null) return;
+    if (t.conds.indexOf("Grappled") < 0) {
+      delete t.gb;
+      delete t.gdc;
+      return;
+    }
+    var g = findC(t.gb);
+    if (!g || g.hp <= 0 || g.conds.indexOf("Incapacitated") >= 0) {
+      t.conds.splice(t.conds.indexOf("Grappled"), 1);
+      delete t.gb;
+      delete t.gdc;
+      incSync(t, false);
+      toast(esc(t.name) + " is no longer Grappled" + (g ? " (" + esc(g.name) + " can\u2019t hold on)" : ""));
+    }
+  });
 }
 // Shown names (status keys stay the same in saved data): spell or feature names, so they match spell lists and searches.
 var NAME = {
@@ -551,6 +571,7 @@ var NAME = {
   Blindness: "Blindness/Deafness (blind)",
   Deafness: "Blindness/Deafness (deaf)",
 };
+// Shown name of status x (NAME), else the key itself
 function nm(x) {
   return NAME[x] || x;
 }
@@ -573,17 +594,14 @@ var EXCL = [
   ["Stunned", "Stun saved"],
 ];
 var ZERO = ["Grappled", "Restrained", "Paralyzed", "Petrified", "Unconscious"];
+// DEX modifier of a creature (library sheet for players, stat block for monsters), or null if unknown
 function dexMod(c) {
   var v = null;
   if (c.kind === "pc") {
-    var l = S.lib.find(function (x) {
-      return x.id === c.libId;
-    });
+    var l = libOf(c);
     v = l && l.abil && l.abil.dex;
   } else {
-    var m = MON.find(function (x) {
-      return x.id === c.monId;
-    });
+    var m = monById(c.monId);
     v = m && m.abil[1];
   }
   return v == null || v === "" ? null : Math.floor((+v - 10) / 2);
@@ -614,6 +632,7 @@ function acCls(c) {
     b = +c.ac;
   return e > b ? "em up" : e < b ? "em dn" : "";
 }
+// AC for the table: the effective AC, with the base struck through when statuses change it
 function acHTML(c) {
   var e = effAC(c);
   return e !== +c.ac ? '<b class="' + acCls(c) + '">' + e + "</b> <s>" + c.ac + "</s>" : "" + e;
@@ -665,6 +684,7 @@ var STG = {
 ].forEach(function (x) {
   STG[x] = { to: null, need: 1 };
 });
+// Start repeat saves for status x on t (staged effects such as Contagion, or "save ends"): DC and ability from the action d
 function stgSet(t, x, o, d, n) {
   if (t.conds.indexOf(x) < 0) return;
   t.stg = t.stg || {};
@@ -740,6 +760,7 @@ function tickOf(x) {
   if (m) return { avg: Math.floor((+m[1] * (+m[2] + 1)) / 2) + (+m[3] || 0), dt: m[4].toLowerCase() };
   return /temp HP/i.test(t) ? { avg: 0, dt: "temp" } : null;
 }
+// The end-of-turn repeat-save rows on the turn card (success / fail buttons, counts so far)
 function stgHTML(c) {
   var G = c.stg || {};
   return Object.keys(G)
@@ -769,6 +790,7 @@ function stgHTML(c) {
     })
     .join("");
 }
+// Note when status x expires by itself (EXP: start / end of this creature's or the caster's next turn)
 function expSet(c, x) {
   var k = EXP[x];
   if (!k) return;
@@ -803,9 +825,7 @@ function expTick(E, N) {
 // Legendary actions (refill on its turn) and Legendary Resistance (per encounter). Counts follow the In lair switch.
 function legOf(c) {
   if (c.kind !== "mon") return null;
-  var m = MON.find(function (x) {
-    return x.id === c.monId;
-  });
+  var m = monById(c.monId);
   if (!m) return null;
   var L = m.leg || [],
     u = L.find(function (t) {
@@ -835,6 +855,7 @@ function legOf(c) {
       }
     : null;
 }
+// Pip buttons for a counted resource k with mx uses (filled = left); tap to spend or restore one
 function pips(c, k, mx) {
   var used = Math.min(mx, c[k] || 0),
     h = "";
@@ -849,6 +870,7 @@ function pips(c, k, mx) {
       ' one"></button>';
   return h;
 }
+// Legendary action and resistance pips for the turn card / table row
 function legHTML(c) {
   var g = legOf(c);
   if (!g) return "";
@@ -866,9 +888,7 @@ function remHTML(c) {
       if (!g || !g.la || o.id === S.prevTurn || o.id === S.turnId || o.hp <= 0 || rxBlocked(o)) return;
       var left = g.la - (o.la || 0);
       if (left <= 0) return;
-      var lm = MON.find(function (x) {
-          return x.id === o.monId;
-        }),
+      var lm = monById(o.monId),
         LA = lm
           ? actsOf(lm).filter(function (p) {
               return p.sec === "l" && p.kind !== "info";
@@ -1039,6 +1059,7 @@ var TARG = [
   "Fear",
   "Sleeping",
 ];
+// Link status x on c to the concentration of the creature whose turn it is (spell statuses in CONC); items never concentrate
 function ccSet(c, x) {
   if (ui.act && ui.act.d && ui.act.d.item) return; /* potions and other items never start concentration */
   var K = findC(S.turnId);
@@ -1127,6 +1148,7 @@ function ccSweep() {
   });
   ccAskShow();
 }
+// Show or hide the "concentration save?" prompt for the concentrating creature that just took damage (ui.ccAsk)
 function ccAskShow() {
   var el = $("#ccask"),
     q = ui.ccAsk,
@@ -1168,11 +1190,13 @@ function ccAskShow() {
     '</b>\u2019s concentration?</span><button data-v="keep">Keep</button><button class="primary" data-v="end">End</button>';
 }
 var NORX = ["Incapacitated", "Slowed", "Confused", "Open Hand"];
+// True when the creature cannot take reactions (NORX statuses or Incapacitated causes)
 function rxBlocked(c) {
   return c.conds.some(function (x) {
     return NORX.indexOf(x) >= 0 || CAUSE.indexOf(x) >= 0;
   });
 }
+// Passive Perception: library value for players, the Senses line for monsters; null if unknown
 function ppOf(c) {
   if (c.kind === "pc") {
     var l = libOf(c);
@@ -1201,6 +1225,7 @@ var SDC = [
   [/battle/, "str/dex", "Maneuvers"],
   [/rune/, "con", "Runes"],
 ];
+// A player's spell save DCs and attack bonuses by class (8 + PB + ability), or the one set by hand
 function pcDCs(l) {
   if (!l) return [];
   var pb = pcPb(l),
@@ -1229,6 +1254,7 @@ function pcDCs(l) {
   });
   return out;
 }
+// Speed text adjusted by statuses (0 for Grappled / Restrained ..., halved, plus or minus); the stat-block text when nothing changes
 function effSpeed(c, sp) {
   var add = 0,
     mul = 1,
@@ -1307,9 +1333,11 @@ var isOut = function (c) {
 function fxWait(c, round) {
   return c.kind === "fx" && +c.from > round;
 }
+// True once a timed effect is past its last round
 function fxOver(c, round) {
   return c.kind === "fx" && c.until != null && round > c.until;
 }
+// When a timed effect acts: "starts in round N", "until round N" / "last round", or how many rounds it lasts
 function fxWhen(c) {
   var p = [];
   if (fxWait(c, S.round)) p.push("starts in round " + +c.from);

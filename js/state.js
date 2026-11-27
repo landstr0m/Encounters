@@ -1,5 +1,5 @@
 // Encounters app, part 2 of 11: state (S saved, ui screen-only) and combat logic: turns, adding creatures, damage, healing, undo, action log.
-// ================= 2. STATE: S (saved to localStorage, exported) and ui (this screen only, not saved) =================
+// ================= STATE: S (saved to localStorage, exported) and ui (this screen only, not saved) =================
 var S = {
   enc: [],
   encRoll: true,
@@ -55,7 +55,9 @@ var ui = {
 };
 try {
   if (RO || sessionStorage.getItem("et-present") === "1") ui.present = true;
-} catch (e) {}
+} catch (e) {
+  // sessionStorage blocked: start in the normal view
+}
 try {
   var raw = NETV ? null : localStorage.getItem(KEY);
   if (raw) {
@@ -64,7 +66,10 @@ try {
       S = Object.assign(S, p);
     }
   }
-} catch (e) {}
+} catch (e) {
+  // broken or blocked saved state: start with the empty defaults above
+}
+// Persist S to localStorage and push the table snapshot to other devices; warns once if storage is full. No-op on read-only screens
 function save() {
   if (RO) return;
   netPush();
@@ -129,6 +134,7 @@ function fixIds() {
 }
 fixIds();
 
+// Initiative order: highest first, ties and creatures without initiative keep their list order (unrolled ones last)
 function order() {
   return S.list
     .map(function (c, i) {
@@ -145,6 +151,26 @@ function order() {
     .map(function (p) {
       return p[0];
     });
+}
+// The combatant with this id (number or string), or undefined
+function findC(id) {
+  return S.list.find(function (x) {
+    return x.id === +id;
+  });
+}
+// Stat block tab follows the table: the most recently tapped selected creature, else the last one selected.
+function statPick() {
+  var id = ui.sel[ui.lastSel] ? ui.lastSel : Object.keys(ui.sel)[0] || ui.lastSel,
+    c = id != null && findC(id);
+  if (!c || c.kind === "fx") return;
+  S.stat = c.kind === "mon" ? c.monId : "pc";
+  S.statC = c.id;
+}
+// Drop selections whose combatant no longer exists
+function pruneSel() {
+  Object.keys(ui.sel).forEach(function (k) {
+    if (!findC(k)) delete ui.sel[k];
+  });
 }
 // The next creature to act after position i. round = the round at position i; an effect that still waits for its round
 // is skipped, and one whose rounds are over is skipped and collected in over (nextTurn() then ends it).
@@ -166,8 +192,24 @@ function stepFrom(O, i, round, over) {
   }
   return null;
 }
+// Next creature in initiative after the current turn that is not in T and still in the fight (used when T leaves)
+function nextIdExcluding(T) {
+  var ids = {};
+  T.forEach(function (c) {
+    ids[c.id] = true;
+  });
+  var O = order();
+  var idx = O.findIndex(function (c) {
+    return c.id === S.turnId;
+  });
+  for (var k = 1; k <= O.length; k++) {
+    var c = O[(idx + k) % O.length];
+    if (!ids[c.id] && !isOut(c)) return c.id;
+  }
+  return null;
+}
 
-// ================= 3. COMBAT LOGIC: turns, adding creatures, damage, healing, undo =================
+// ================= COMBAT LOGIC: turns, adding creatures, damage, healing, undo =================
 function nextTurn() {
   var O = order();
   if (!O.length) return;
@@ -231,6 +273,7 @@ function nextTurn() {
   logAdd("\u2014 Round " + S.round + ": " + nx.name + "\u2019s turn");
   if (nx.kind !== "fx" || nx.vis) feedAdd("<i>Round " + S.round + "</i> \u00b7 <b>" + esc(nx.name) + "</b>\u2019s turn");
 }
+// Id of the next creature to act after S.turnId (skips hidden effects and waiting effects via stepFrom), or null at the end of the order
 function nextId() {
   var O = order();
   var idx = O.findIndex(function (c) {
@@ -250,6 +293,7 @@ function nextId() {
   }
   return null;
 }
+// Roll a hit-dice string such as "4d8+4" (minimum 1); returns fallback if the text is not dice
 function rollHP(dice, fallback) {
   var m = /^(\d+)d(\d+)(?:([+-])(\d+))?$/.exec(
     String(dice || "")
@@ -325,6 +369,7 @@ var ADJ = [
   "Reckless",
   "Wary",
 ];
+// Pick an unused "Adjective Base" name from ADJ and mark it used; "" when all are taken
 function adjName(base, used) {
   var F = ADJ.filter(function (a) {
     return !used[a + " " + base];
@@ -337,9 +382,7 @@ function adjName(base, used) {
 // Morale / tactic / quirk lines (quirkLine) live in js/flavour.js.
 // nameAs (optional, FB2): an own name for the group ("Lizardfolk" for Scouts); adjectives or numbers are added to it.
 function addMon(id, qty, nameAs) {
-  var m = MON.find(function (x) {
-    return x.id === id;
-  });
+  var m = monById(id);
   if (!m) return;
   var base =
     String(nameAs || "")
@@ -384,9 +427,11 @@ function addMon(id, qty, nameAs) {
     if (S.quirk) S.list[S.list.length - 1].q = quirkLine(m);
   }
 }
+// Initiative group key: a custom group name (c.cg) if set, else the stat block id
 function gkey(c) {
   return c.cg ? "cg:" + c.cg.toLowerCase() : c.monId;
 }
+// Put the monsters in T into a named initiative group (shared initiative); an empty name removes the group. Returns how many changed
 function setGroup(T, name) {
   T = T.filter(function (c) {
     return c.kind === "mon";
@@ -433,6 +478,7 @@ function setGroup(T, name) {
   S.list = rest;
   return T.length;
 }
+// Add a party-library character to the encounter (once); returns false if already in it
 function addPc(l) {
   if (
     S.list.some(function (c) {
@@ -458,11 +504,13 @@ function addPc(l) {
   });
   return true;
 }
+// Death-save counters of a player, created on first use ({s: successes, f: failures})
 function dsOf(c) {
   if (!c.ds) c.ds = { s: 0, f: 0 };
   return c.ds;
 }
 var CAUSE = ["Paralyzed", "Petrified", "Stunned", "Unconscious"];
+// Keep Incapacitated in step with the statuses that cause it (CAUSE): added automatically, removed only if it was added that way
 function incSync(c, added) {
   var has = CAUSE.some(function (x) {
       return c.conds.indexOf(x) >= 0;
@@ -477,9 +525,11 @@ function incSync(c, added) {
     c.autoInc = false;
   }
 }
+// Whether a combatant is drawn: effects are hidden on the table view unless visible and already active
 function shown(c) {
   return c.kind !== "fx" || !ui.present || (c.vis && !fxWait(c, S.round));
 }
+// Remove a combatant; if it was its turn, the turn passes to the next creature
 function rmComb(c) {
   if (c.id === S.turnId) S.turnId = nextIdExcluding([c]);
   S.list = S.list.filter(function (x) {
@@ -487,6 +537,7 @@ function rmComb(c) {
   });
   pruneSel();
 }
+// Lower max HP by n (remembers the original in c.base); a player at 0 max HP dies
 function maxDown(c, n) {
   if (c.base == null) c.base = c.max;
   c.max = Math.max(0, c.max - n);
@@ -496,15 +547,18 @@ function maxDown(c, n) {
     if (c.kind === "pc") setDead(c);
   }
 }
+// Restore max HP lowered by maxDown()
 function maxReset(c) {
   if (c.base != null) {
     c.max = c.base;
     c.base = null;
   }
 }
+// Add the Dead status (once)
 function setDead(c) {
   if (c.conds.indexOf("Dead") < 0) c.conds.push("Dead");
 }
+// Add n failed death saves; three means Dead
 function addFail(c, n) {
   var ds = dsOf(c);
   ds.f = Math.min(3, ds.f + n);
@@ -533,12 +587,9 @@ var CIM = {
   "Stinking Cloud": ["poisoned"],
   Sleeping: ["exhaustion", "unconscious"],
 };
+// Lower-case text of the stat-block extra line (Senses, Languages, ...) whose label matches re; "" for players or no match
 function monLine(c, re) {
-  var m =
-    c.kind === "mon" &&
-    MON.find(function (x) {
-      return x.id === c.monId;
-    });
+  var m = c.kind === "mon" && monById(c.monId);
   return m
     ? (
         (m.extra.find(function (e) {
@@ -551,10 +602,7 @@ function monLine(c, re) {
 function defs(c) {
   var d = { res: [], imm: [], vul: [], cimm: [] };
   if (c.kind === "pc") {
-    var l =
-      S.lib.find(function (x) {
-        return x.id === c.libId;
-      }) || {};
+    var l = libOf(c) || {};
     d.res = (l.res || []).slice();
     d.imm = (l.imm || []).slice();
     d.vul = (l.vul || []).slice();
@@ -593,6 +641,7 @@ function typed(c, n, t) {
   if (v) return [n * 2, "vulnerable"];
   return [n, ""];
 }
+// True if the creature is immune to status x (condition immunities, including statuses that count as a condition via CIM / SPX)
 function condBlocked(c, x) {
   var d = defs(c).cimm;
   return (
@@ -611,6 +660,7 @@ function condBlocked(c, x) {
 // last; ui.undo is the newest). Player-link changes don't add steps, but stepping back past one restores the board as it
 // was, so it is undone too: ui.pcL counts them and the Undo message names them.
 var UNDO_MAX = 10;
+// Save an undo step (up to UNDO_MAX) before a change; label is what Undo will name. Skipped while ui.noSnap is set
 function snap(label) {
   if (ui.noSnap) return;
   ui.undoS = (ui.undoS || [])
@@ -624,6 +674,7 @@ function snap(label) {
 function undoNotePlayer(t) {
   ui.pcL = (ui.pcL || []).concat([t]);
 }
+// Go back one step: restores combatants, round and turn; names player-link changes that the step also reverts
 function undo() {
   var st = ui.undoS || [],
     u = st.length && st[st.length - 1] === ui.undo ? st.pop() : ui.undo;
@@ -660,6 +711,7 @@ function logAdd(h) {
       .replace(/&quot;/g, '"'),
   ]);
 }
+// Start a new combat log entry (keeps the last 20) and mark the monsters in it as seen for the generator
 function logStart() {
   S.seen = S.seen || {};
   S.list.forEach(function (c) {
@@ -668,10 +720,12 @@ function logStart() {
   S.logs = (S.logs || []).slice(-19);
   S.logs.push({ name: S.envName || "Encounter", start: new Date().toISOString(), e: [] });
 }
+// Stamp the end time on the open combat log
 function logEnd() {
   var L = (S.logs || [])[S.logs.length - 1];
   if (L && !L.end) L.end = new Date().toISOString();
 }
+// All combat logs as Markdown (one section per combat)
 function logText() {
   var t = "# Combat log\n";
   (S.logs || []).forEach(function (L) {
@@ -690,6 +744,7 @@ function logText() {
   });
   return t;
 }
+// Download the combat logs as a Markdown file
 function doLogDownload() {
   var name = "combat-log-" + new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-") + ".md",
     blob = new Blob([logText()], { type: "text/markdown" });
@@ -697,6 +752,7 @@ function doLogDownload() {
     toast(esc(m)); // bug X2: this used to try the share sheet only and stay silent when it failed
   });
 }
+// Show a short message (HTML, already escaped by the caller) at the bottom for 6 seconds; tap to close
 function toast(h) {
   var t = $("#toast");
   if (!t) {
@@ -723,6 +779,7 @@ var DEND = ["Sleeping", "Entranced"],
     "Charm Person": "ends if the caster or allies did it",
     "Charm Monster": "ends if the caster or allies did it",
   };
+// Remove statuses that end when the creature takes damage (DEND or per-creature c.dend) and queue a note for endedMsg()
 function dmgEnds(c) {
   ui.ended = ui.ended || [];
   var gone = c.conds.filter(function (x) {
@@ -751,11 +808,13 @@ function dmgEnds(c) {
     if (DREM[x]) ui.ended.push(esc(c.name) + ": " + esc(nm(x)) + " \u2014 " + DREM[x]);
   });
 }
+// The queued "ended on damage" notes as one HTML line, then clears them
 function endedMsg() {
   var e = ui.ended || [];
   ui.ended = [];
   return e.length ? "<br><b>Damage:</b> " + e.join(" \u00b7 ") : "";
 }
+// Apply n damage: temp HP first, then HP; for players handles dropping to 0, death-save failures and instant death
 function dmg(c, n) {
   var before = c.hp;
   if (n > 0) dmgEnds(c);
@@ -775,6 +834,7 @@ function dmg(c, n) {
     }
   }
 }
+// Heal n HP (up to max); a player above 0 HP loses death saves and Dead
 function heal(c, n) {
   c.hp = Math.min(c.max, c.hp + n);
   if (c.hp > 0) {
@@ -783,6 +843,7 @@ function heal(c, n) {
     if (i >= 0) c.conds.splice(i, 1);
   }
 }
+// Death-save buttons on a player card: success, failure, natural 1 (two failures), natural 20 (back at 1 HP), remove one
 function dsAct(c, act, b) {
   var ds = dsOf(c);
   if (act === "dsS") {
@@ -806,6 +867,7 @@ function dsAct(c, act, b) {
   }
 }
 
+// Rules text of each status on the creature, as HTML
 function fxHTML(c, cls) {
   if (!c.conds.length) return "";
   return (
@@ -820,6 +882,7 @@ function fxHTML(c, cls) {
     "</div>"
   );
 }
+// Death-save tracker for a player at 0 HP (filled dots can be tapped to remove one)
 function dsHTML(c) {
   if (c.kind !== "pc" || c.hp > 0 || isPcDead(c)) return "";
   var ds = dsOf(c);

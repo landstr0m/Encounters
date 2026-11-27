@@ -6,6 +6,7 @@
 // Transport: Supabase Realtime Broadcast (session.json: url + publishable key; supabase.js loaded on demand),
 // or BroadcastChannel with ?net=local (same browser; used by the tests). Messages: {t:'snap'|'hello'|'req'}.
 var NET = { st: "off", send: null, last: 0, t: 0, hb: 0, close: null };
+// n random characters from an unambiguous alphabet (no 0/o, 1/l/i), from the secure random source: session codes and player keys
 function rnd(n) {
   var a = "abcdefghjkmnpqrstuvwxyz23456789",
     o = "",
@@ -14,15 +15,18 @@ function rnd(n) {
   for (var i = 0; i < n; i++) o += a[u[i] % a.length];
   return o;
 }
+// The remote session settings (code, live flag, player permissions, player keys), created on first use
 function sessOf() {
   if (!S.sess || !S.sess.code)
     S.sess = { code: rnd(10), on: false, edit: { hp: false, ac: false, init: false, st: false, rs: false }, keys: {} };
   S.sess.keys = S.sess.keys || {};
   return S.sess;
 }
+// A player's key in the session: their library id, else "c" + combatant id
 function pkOf(c) {
   return String(c.libId || "c" + c.id);
 }
+// The only data sent to other devices: a whitelist of the table state (add a field here on purpose, never secrets such as S.hook)
 function tableSnap() {
   var E = sessOf().edit;
   return {
@@ -129,7 +133,9 @@ function netOpen(code, onMsg, onSt) {
           NET.close = function () {
             try {
               sb.removeChannel(ch);
-            } catch (e) {}
+            } catch (e) {
+              // channel already gone
+            }
           };
         } catch (e) {
           onSt("err");
@@ -151,6 +157,7 @@ function netOpen(code, onMsg, onSt) {
     });
 }
 var wl = null;
+// Keep the screen on while a session is live (Wake Lock, where the browser has it)
 function wake() {
   try {
     if (navigator.wakeLock && !document.hidden)
@@ -160,7 +167,9 @@ function wake() {
           wl = l;
         })
         .catch(function () {});
-  } catch (e) {}
+  } catch (e) {
+    // no Wake Lock on this browser: the screen may dim, nothing else changes
+  }
 }
 document.addEventListener("visibilitychange", function () {
   if (!document.hidden && (NETV || (S.sess && S.sess.on))) wake();
@@ -173,6 +182,7 @@ function netPush() {
     if (NET.send) NET.send({ t: "snap", s: tableSnap() });
   }, 150);
 }
+// Go live: open the channel, answer "hello" with the table state and take player requests
 function sessStart() {
   var Z = sessOf();
   Z.on = true;
@@ -194,6 +204,7 @@ function sessStart() {
   clearInterval(NET.hb);
   NET.hb = setInterval(netPush, 20000);
 }
+// End the live session and close the channel
 function sessStop() {
   if (S.sess) S.sess.on = false;
   clearInterval(NET.hb);
@@ -277,12 +288,14 @@ function restStart(k) {
   feedAdd("<i>" + t + "</i>");
   return t + ". Players can heal and restore slots on their links until you end the rest.";
 }
+// End a short / long rest: player permissions go back to the settings; returns the message
 function restEnd() {
   if (!S.rest) return "";
   S.rest = null;
   feedAdd("<i>Rest over</i>");
   return "Rest over: player permissions are back to your settings.";
 }
+// Short rest / Long rest / End rest buttons
 function restHTML() {
   return (
     '<div class="row"><button data-act="rest" data-k="short"' +
@@ -303,6 +316,7 @@ function saveLogAdd(c, A, r) {
   S.saveLog.push({ k: k, n: c.name, ab: A.ab, t: r.t != null ? r.t : null, p: r.p != null ? r.p : null, q: A.n, d: Date.now() });
   if (S.saveLog.length > 1000) S.saveLog = S.saveLog.slice(-1000);
 }
+// Saving throw answers of player k: [{ab ability, t total, p passed, d DC}]
 function saveHist(k) {
   return (S.saveLog || [])
     .filter(function (x) {
@@ -555,6 +569,7 @@ function netReq(m) {
   save();
   renderBoard();
 }
+// The table-view link, or a player's own link for c (creates the player's key on first use)
 function sessLink(c) {
   var Z = sessOf(),
     b = location.origin + location.pathname + "?view=" + (c ? "player" : "table") + "&s=" + Z.code + (NLOC ? "&net=local" : "");
@@ -592,6 +607,7 @@ function sessPermHTML() {
     "</div>"
   );
 }
+// Data → Session → Table view and links: live switch, status, links per player, new code
 function sessHTML() {
   var Z = sessOf(),
     P = S.list.filter(function (c) {
@@ -642,6 +658,7 @@ function sessHTML() {
   if (!P.length) h += '<p class="muted">Add the party to get a link per player.</p>';
   return h;
 }
+// Session buttons: go live / stop, permission toggles, new code (asks first), copy links
 function sessAct(act, b) {
   var Z = sessOf();
   if (act === "sesson") {
@@ -713,14 +730,17 @@ function meRuleText(x) {
   var sp = typeof spRef === "function" ? spRef(nm(x)) : null;
   return (sp && sp.tx) || FX[x] || "";
 }
+// Label of the player link's Apply button for the chosen wheel (heal or temp HP) and amount
 function meApplyLabel() {
   var a = ui.meAmt || 0;
   return ui.meMode === "temp" ? "Apply: temp HP " + a : "Apply: heal " + a;
 }
+// Send a player-link request to the DM screen ({t: "req", player, key, field, value}); the DM side checks it in netReq()
 function meSend(f, v) {
   if (!NET.send) return;
   NET.send({ t: "req", p: ME.p, k: ME.k, f: f, v: v });
 }
+// Draw the player link screen ("me"): the player's card with only the controls their permissions allow
 function renderMe() {
   var el = $("#me");
   if (!el) {
@@ -880,7 +900,9 @@ function renderMe() {
       ui.askBuzz = ak.n;
       try {
         if (navigator.vibrate) navigator.vibrate([150, 80, 150]);
-      } catch (e) {}
+      } catch (e) {
+        // vibration not allowed: the banner still shows
+      }
     }
     h +=
       (R

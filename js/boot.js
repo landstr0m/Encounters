@@ -3,11 +3,11 @@
      boot.js     this file: monster files kept on this device, loading monsters.json, then loading the parts below
      rules.js    1  rules data: XP tables, statuses, spell effects, shared terms (AK / AB / ABS, DEFK, NOSAVE)
      flavour.js  1b random flavour: morale / tactic / quirk lines, encounter twists, random effects (drawn without repeats)
-     state.js    2  state (S saved, ui screen-only), combat logic: turns, damage, healing, undo, action log
+     state.js    2  state (S saved, ui screen-only), creature lookup (findC) and selection, combat logic: turns, damage, healing, undo, log
      bar.js      3  top bar and initiative strip
      actions.js  4  tap-to-use: action economy, targeting, spells, consumables, action cards
-     board.js    5  turn card, main table, XP bar, action pad
-     drawer.js   6  drawer panels: stat block, Add (monsters / party / effects)
+     board.js    5  redraw (renderBoard / renderAll), turn card, main table, XP bar, action pad
+     drawer.js   6  drawer (renderDrawer), stat block, Add (monsters / party / effects)
      datatab.js  7  encounter generator, treasure, prepared encounters, Data tab
      sheet.js    8  character sheet, Edit tab, backup export / import, reference loading, stat-block text
      parser.js   9  action parser, cards, Spells & Conditions tab, D&D Beyond merge
@@ -20,7 +20,10 @@
    Patterns used everywhere:
    - Render functions rebuild HTML strings; state changes then call save() + renderBoard() / renderDrawer().
    - Buttons have data-act="name"; the area's click listener switches on it (search act === "name" to find a handler).
-   - snap('label') before a change makes it undoable (one step).
+   - snap('label') before a change makes it undoable (up to UNDO_MAX steps).
+   - Lookups: findC(id) for a combatant, monById(id) for a stat block, libOf(c) for a player's library entry; use them, don't
+     write MON.find / S.lib.find again.
+   - Every top-level function has a one-line comment above it saying what it does; keep it that way for new ones.
    - esc() every piece of user or data text that goes into HTML; rich() for stat block text (dice, spell links).
    - Add a test in tests/run_tests.py for each feature; bump CACHE in sw.js when publishing.
    Main feature blocks (search the comment headings):
@@ -67,6 +70,7 @@ function okFiles(L) {
       return o;
     });
 }
+// Store your files (CUSTOM) on this device; false if storage is full or blocked
 function saveCustom() {
   try {
     localStorage.setItem(CKEY, JSON.stringify(CUSTOM));
@@ -85,12 +89,15 @@ try {
 } catch (e) {
   FNOTE = null;
 }
+// Remember the outcome of the last file add / update (shown in the Your files card, kept across the reload); t = "" clears it
 function fileNote(t, ok) {
   FNOTE = t ? { t: String(t).slice(0, 600), ok: !!ok, at: Date.now() } : null;
   try {
     if (FNOTE) localStorage.setItem(FNKEY, JSON.stringify(FNOTE));
     else localStorage.removeItem(FNKEY);
-  } catch (e) {}
+  } catch (e) {
+    // storage full or blocked: the note is only a convenience
+  }
 }
 // Characters stored by this site on this device. An iPad allows about 2.5 million.
 function storeUsed() {
@@ -100,7 +107,9 @@ function storeUsed() {
       var k = localStorage.key(i);
       n += k.length + (localStorage.getItem(k) || "").length;
     }
-  } catch (e) {}
+  } catch (e) {
+    // storage unreadable (private mode): report what was counted
+  }
   return n;
 }
 var nkey = function (n) {
@@ -110,6 +119,7 @@ var nkey = function (n) {
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 };
+// Minimum shape of a stat block (name, id, AC, HP, six abilities) before it is cleaned
 function okMon(m) {
   return (
     m &&
@@ -121,6 +131,7 @@ function okMon(m) {
     m.abil.length === 6
   );
 }
+// Fill missing lists and force types on a stat block so the rest of the app can rely on them
 function fixMon(m) {
   ["extra", "traits", "actions", "bonus", "react", "leg"].forEach(function (k) {
     if (!Array.isArray(m[k])) m[k] = [];
@@ -133,6 +144,7 @@ function fixMon(m) {
   m.dice = m.dice || String(m.hp);
   return m;
 }
+// Built-in stat blocks with your files merged over them: same name replaces (keeps the built-in id), new ones are added; counts in MERGE
 function mergeMon(base) {
   var out = base.slice(),
     byName = {},
@@ -173,13 +185,16 @@ function okSpell(x) {
 // can then rely on the shape (a number where it expects text used to stop the app from starting). Text is still
 // escaped when drawn (esc(), rich()): this is about shape and size, that is about script injection.
 var FMAX = { bytes: 20e6, items: 5000, list: 100, name: 200, text: 20000 };
+// Clean a text field: strings and finite numbers only, cut to max (default FMAX.name)
 function cStr(v, max) {
   return (typeof v === "string" ? v : typeof v === "number" && isFinite(v) ? String(v) : "").slice(0, max || FMAX.name);
 }
+// Clean a number field: forced to a number between lo and hi (lo when it is not a number)
 function cNum(v, lo, hi) {
   v = +v;
   return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo;
 }
+// Clean a list of strings: non-empty strings only, at most FMAX.list, each cut to max
 function cList(v, max) {
   return (Array.isArray(v) ? v : [])
     .filter(function (x) {
@@ -190,6 +205,7 @@ function cList(v, max) {
       return x.slice(0, max || FMAX.name);
     });
 }
+// Clean a list of [name, text] pairs (traits, actions ...), with size limits
 function cPairs(v) {
   return (Array.isArray(v) ? v : [])
     .filter(function (t) {
@@ -200,6 +216,7 @@ function cPairs(v) {
       return [t[0].slice(0, FMAX.name), t[1].slice(0, FMAX.text)];
     });
 }
+// A stat block from a file, rebuilt from known fields only (types forced, sizes limited); null if unusable. New fields must be added here
 function cleanMon(m) {
   if (!okMon(m) || !m.name.trim() || !m.id.trim()) return null;
   var o = {
@@ -224,6 +241,7 @@ function cleanMon(m) {
   if (m.ed === "2014" || m.ed === "2024") o.ed = m.ed;
   return o;
 }
+// A spell from a file, rebuilt from known fields only; null if unusable. New fields must be added here
 function cleanSpell(x) {
   if (!okSpell(x) || !x.n.trim()) return null;
   var o = { n: cStr(x.n), tx: x.tx.slice(0, FMAX.text), l: Math.round(cNum(x.l, 0, 9)) };
@@ -239,6 +257,7 @@ function cleanSpell(x) {
   });
   return o;
 }
+// Aliases from a file ({old name: new name}), strings only, no prototype keys
 function cleanAliases(A) {
   var o = {};
   if (!A || typeof A !== "object" || Array.isArray(A)) return o;
@@ -250,6 +269,7 @@ function cleanAliases(A) {
     });
   return o;
 }
+// Clean every entry of a list with fn, dropping the unusable ones (at most FMAX.items)
 function cleanAll(L, fn) {
   return (Array.isArray(L) ? L : []).slice(0, FMAX.items).map(fn).filter(Boolean);
 }
@@ -278,6 +298,7 @@ function readMonFile(file, done) {
 // any other host is refused here with a message instead of failing silently. Every host here must also be in connect-src
 // (which lists more: Supabase, Discord and the D&D sources are not file hosts).
 var LINKHOSTS = /^https:\/\/(?:[\w-]+\.supabase\.co|(?:gist|raw)\.githubusercontent\.com|[\w.-]+\.dropboxusercontent\.com)\//;
+// Turn a share link into a direct download: {url} (Drive needs the API key, Dropbox is rewritten, LINKHOSTS / this site as is), or {err} saying why not
 function linkUrl(u, key) {
   u = String(u || "").trim();
   var g = /^https:\/\/(?:drive|docs)\.google\.com\/.*?(?:\/d\/|[?&]id=)([\w-]{10,})/.exec(u);
@@ -294,12 +315,14 @@ function linkUrl(u, key) {
     };
   return { err: "That is not a link (it should start with https://). Nothing was changed." };
 }
+// A file name for a link: its .json file name, else "<host> link"
 function linkName(u) {
   var a = document.createElement("a");
   a.href = u;
   var n = decodeURIComponent(a.pathname.split("/").pop() || "");
   return /\.json$/i.test(n) ? n : a.hostname + " link";
 }
+// Fetch a file by link (Drive / Dropbox / GitHub / Supabase) and hand the text to readMonText(); done(message) reports the outcome
 function readMonLink(url, key, done, name) {
   key = String(key || "").trim();
   var L = linkUrl(url, key),
@@ -312,7 +335,9 @@ function readMonLink(url, key, done, name) {
               var m = "";
               try {
                 m = JSON.parse(t).error.message || "";
-              } catch (x) {}
+              } catch (x) {
+                // not a JSON error body: keep the plain status message
+              }
               throw { s: r.status, m: String(m).slice(0, 200) };
             },
             function () {
@@ -361,6 +386,7 @@ function readMonLink(url, key, done, name) {
       done("Could not read that link (" + why + "). Nothing was changed.");
     });
 }
+// Check and store the text of a file (stat blocks, spells, aliases): parsed, cleaned, saved; done(message) reports the outcome
 function readMonText(fname, text, done, link) {
   var file = { name: cStr(fname) || "file" };
   if (String(text).length > FMAX.bytes) return done("That file is too large (over 20 MB). Nothing was changed.");
@@ -443,6 +469,20 @@ var PARTS = ["rules", "flavour", "state", "bar", "actions", "board", "drawer", "
 var MON = [],
   BOOT_BASE = [],
   STARTED = false;
+// Stat block by id (strict match, first one wins, like MON.find). MON is only replaced at start-up (mergeMon), so the id
+// index is built once per MON array and rebuilt if the array or its length ever changes.
+function monById(id) {
+  if (monById.src !== MON || monById.n !== MON.length) {
+    monById.src = MON;
+    monById.n = MON.length;
+    monById.ix = Object.create(null);
+    MON.forEach(function (m) {
+      if (!(m.id in monById.ix)) monById.ix[m.id] = m;
+    });
+  }
+  var m = monById.ix[id];
+  return m && m.id === id ? m : undefined;
+}
 // Three different failures, three different messages: the data file not arriving (offline before the first visit), a part of
 // the program not arriving, or the app itself failing while it starts (a bug; the error is also in the console).
 function bootMsg(t) {

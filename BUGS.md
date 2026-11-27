@@ -2,6 +2,12 @@
 
 Newest first. Run `python tests/run_tests.py` after every change (see the README).
 
+## 2026-11-28 - Code review: flaky session test
+
+| # | Finding | Cause | Fix / status |
+|---|---------|-------|--------------|
+| T1 | `remote_session_links` failed once in a full parallel run, then passed 3 times alone and in 2 more full runs | Not established: most likely a timing wait in the two-page BroadcastChannel test under parallel load (no app change touched the session code) | Open, watch: if it fails again, note the failing step and lengthen that wait |
+
 ## 2026-11-27 - Rider save dropped the on-hit grapple
 
 | # | Finding | Cause | Fix / status |

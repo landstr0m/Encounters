@@ -402,6 +402,7 @@ var LOOT = [
   [8, 150, ["a gold chain", "a silvered longsword", "the deed to a small farm", "a pouch of pearls", "a carved ivory chess set"]],
   [99, 500, ["a gold circlet", "the key and directions to its stash", "a noble's signet ring", "a casket of rare spices"]],
 ];
+// A "spare me" offer for quirk lines: goods worth about what a creature of this CR carries
 function lootOffer(cr) {
   var n = typeof crNum === "function" ? crNum(String(cr || "0")) : +cr || 0;
   var T =
@@ -680,10 +681,6 @@ var TWEFFECTS = [
   { c: "Social", s: 1, n: "Sick leader", t: "Their leader is sick or wounded; they would trade for healing." },
   { c: "Social", s: 1, n: "Proof of the job", t: "They are under orders and only want proof the job is done." },
 ];
-// Generator twists in the old shape [kind, text]
-var TWISTS = TWEFFECTS.map(function (e) {
-  return [e.c, e.t];
-});
 
 // ---- Drawing without replacement: S.bags[key] holds the indices not used yet; a new full bag starts when one runs out ----
 function flavDraw(key, list) {
@@ -723,6 +720,7 @@ function twistDraw() {
 var FXRAND = TWEFFECTS.filter(function (e) {
   return !e.s;
 });
+// A random non-social twist as effect-form values (Add > Effects > Random effect)
 function randomEffect() {
   var e = flavDraw("fx", FXRAND),
     f = e.fx || {};

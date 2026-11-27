@@ -1,5 +1,5 @@
 // Encounters app, part 3 of 11: top bar and initiative strip.
-// ================= 4. BOARD RENDERING: top bar, initiative strip, turn card, table, XP bar, action pad =================
+// ================= TOP BAR AND INITIATIVE STRIP (turn card, table, XP bar and action pad are in board.js) =================
 function renderBar() {
   if (RO) {
     $("#bar").innerHTML = '<div class="round"><small>Round</small>' + S.round + "</div>";
@@ -137,13 +137,7 @@ function grpTokHTML(g, nid) {
   });
   var pct = mx ? (hp / mx) * 100 : 0,
     lvl = pct > 50 ? "ok" : pct > 25 ? "warn" : "bad";
-  var nm =
-    g[0].cg ||
-    (
-      MON.find(function (m) {
-        return m.id === g[0].monId;
-      }) || { name: g[0].name }
-    ).name + " Group";
+  var nm = g[0].cg || (monById(g[0].monId) || { name: g[0].name }).name + " Group";
   var ns = ui.present
     ? 0
     : g.filter(function (c) {
@@ -179,6 +173,7 @@ function grpTokHTML(g, nid) {
     "</div>"
   );
 }
+// Draw the initiative strip: creatures in order (still in the fight, or the current turn), groups merged, the next one marked
 function renderStrip() {
   var O = order().filter(function (c) {
       return shown(c) && (!isOut(c) || c.id === S.turnId);
@@ -213,6 +208,7 @@ function renderStrip() {
         ? '<div class="u">' + esc(c1.name) + " is up</div>" + (c2 ? '<div class="n">Next: ' + esc(c2.name) + "</div>" : "")
         : '<div class="n">Combat is about to begin</div>';
 }
+// Shorten attack-roll wording for small cards ("Melee Attack Roll: " → "Melee ")
 function short(t) {
   return t
     .replace("Melee or Ranged Attack Roll: ", "Melee/ranged ")

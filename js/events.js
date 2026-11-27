@@ -1,5 +1,5 @@
 // Encounters app, part 10 of 11: event handlers: every button carries data-act="..."; each area has one click listener.
-// ================= 6. EVENT HANDLERS: every button carries data-act="..."; each area has one click listener =================
+// ================= EVENT HANDLERS: every button carries data-act="..."; each area has one click listener =================
 $("#bar").addEventListener("click", function (e) {
   var b = e.target.closest("[data-act]");
   if (!b) return;
@@ -70,7 +70,9 @@ $("#bar").addEventListener("click", function (e) {
     document.body.classList.toggle("present", ui.present);
     try {
       sessionStorage.setItem("et-present", ui.present ? "1" : "0");
-    } catch (e) {}
+    } catch (e) {
+      // sessionStorage blocked: the view still switches, it just is not remembered
+    }
     renderBoard();
     renderDrawer();
     return;
@@ -180,11 +182,7 @@ $("#turn").addEventListener("click", function (e) {
     if (lp2 && pcCastBegin(c, b.dataset.s, op2)) ui.pcSpOpen = true;
   } else if (a === "lact") {
     var L0 = findC(b.dataset.id),
-      lm0 =
-        L0 &&
-        MON.find(function (x) {
-          return x.id === L0.monId;
-        });
+      lm0 = L0 && monById(L0.monId);
     if (lm0) {
       var LA0 = actsOf(lm0),
         lp = LA0.find(function (x) {
@@ -248,11 +246,7 @@ $("#turn").addEventListener("click", function (e) {
   } else if (a === "lray") {
     var g7 = ui.legPick,
       L7 = g7 && findC(g7.id),
-      m7 =
-        L7 &&
-        MON.find(function (x) {
-          return x.id === L7.monId;
-        });
+      m7 = L7 && monById(L7.monId);
     ui.legPick = null;
     if (m7) {
       var A7 = actsOf(m7),
@@ -827,8 +821,8 @@ padEl.addEventListener("click", function (e) {
   } else if (a === "ti") {
     var tw = $("#twheel"),
       k = +b.dataset.i,
-      N = TL().length;
-    if (k % N === TL().indexOf(ui.dtype || "")) {
+      N = TORD.length;
+    if (k % N === TORD.indexOf(ui.dtype || "")) {
       ui.tpk = true;
       renderPad();
       return;
@@ -1036,7 +1030,7 @@ padEl.addEventListener(
     if (e.target.id === "twheel") {
       if (Date.now() < ui.ignoreUntil) return;
       wheelSettle(e.target);
-      var L = TL(),
+      var L = TORD,
         k = Math.round(e.target.scrollTop / IH),
         t = L[((k % L.length) + L.length) % L.length];
       if (t !== (ui.dtype || "")) {
@@ -1410,11 +1404,7 @@ dr.addEventListener("click", function (e) {
     }
   } else if (act === "qroll") {
     var qc = findC(S.edit),
-      qm =
-        qc &&
-        MON.find(function (x) {
-          return x.id === qc.monId;
-        });
+      qm = qc && monById(qc.monId);
     if (qm) {
       snap("new quirk");
       qc.q = quirkLine(qm);
@@ -1920,6 +1910,7 @@ function fileFail(msg) {
   });
   document.body.appendChild(inp);
 });
+// Another tab saved (storage event): take its state, unless this screen is a viewer or someone is typing here
 function pull() {
   if (NETV) return;
   var ae = document.activeElement;
@@ -1935,7 +1926,9 @@ function pull() {
         renderAll();
       }
     }
-  } catch (x) {}
+  } catch (x) {
+    // another tab wrote half a save or broken JSON: keep this screen as it is
+  }
 }
 window.addEventListener("storage", function (e) {
   if (e.key === KEY) pull();

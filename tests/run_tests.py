@@ -159,6 +159,17 @@ def loads_without_errors(b):
 
 
 @test
+def stat_block_and_library_lookups(b):
+    # monById() (cached index) must give exactly what MON.find gave: every id, strict match, first one wins
+    a = App(b)
+    eq(a.e("MON.every(function(m){return monById(m.id)===MON.find(function(x){return x.id===m.id})})"), True, "every stat block found by id")
+    eq(a.e("monById('no-such-id')===undefined && monById(5)===undefined"), True, "unknown or non-string id finds nothing")
+    eq(a.e("MON.push({id:'zz-test',name:'Z'});var r=monById('zz-test')&&monById('zz-test').name;MON.pop();r"), "Z", "index rebuilt when MON grows")
+    eq(a.e("libOf({kind:'mon',libId:1})"), None, "libOf only for players")
+    eq(a.errors, [], "console errors:")
+
+
+@test
 def add_monsters_through_ui(b):
     a = App(b)
     a.click('[data-act="openadd"]')
@@ -1037,17 +1048,17 @@ def one_apply_damage_and_status(b):
     a.click('[data-act="papply"]'); eq(a.c(k)["hp"], 22, "8 bludgeoning (vulnerable) + 0 poison (immune)")
     # damage type wheel: spinning picks the type, the middle item opens the full list
     a.select(k); a.e("ui.amt=3;renderPad()"); a.pg.wait_for_timeout(300)
-    a.e("var t=document.getElementById('twheel');t.scrollTop=(TL().length+TL().indexOf('fire'))*IH;t.dispatchEvent(new Event('scroll'))")
+    a.e("var t=document.getElementById('twheel');t.scrollTop=(TORD.length+TORD.indexOf('fire'))*IH;t.dispatchEvent(new Event('scroll'))")
     eq(a.e("ui.dtype"), "fire", "type wheel sets the damage type")
     check("3 fire damage" in a.pg.inner_text('[data-act="papply"]'), "Apply label follows the wheel")
-    a.e("var t=document.getElementById('twheel');t.scrollTop=(TL().length-1)*IH;t.dispatchEvent(new Event('scroll'))")
+    a.e("var t=document.getElementById('twheel');t.scrollTop=(TORD.length-1)*IH;t.dispatchEvent(new Event('scroll'))")
     eq(a.e("ui.dtype"), "heal", "wheel loops: Heal sits just above Untyped")
     a.pg.wait_for_timeout(400)
-    check(a.e("var t=document.getElementById('twheel');Math.round(t.scrollTop/IH)>=TL().length&&Math.round(t.scrollTop/IH)<2*TL().length"), "loop recentres after settling")
+    check(a.e("var t=document.getElementById('twheel');Math.round(t.scrollTop/IH)>=TORD.length&&Math.round(t.scrollTop/IH)<2*TORD.length"), "loop recentres after settling")
     eq(a.e("ui.dtype"), "heal", "still Heal after recentring")
-    eq(a.e("TL()[1]"), "bludgeoning", "physical damage just below Untyped")
+    eq(a.e("TORD[1]"), "bludgeoning", "physical damage just below Untyped")
     a.e("renderPad()"); a.pg.wait_for_timeout(100)
-    a.e("var k=TL().length+TL().indexOf(ui.dtype);document.querySelector('#twheel .wi[data-i=\"'+k+'\"]').click()")
+    a.e("var k=TORD.length+TORD.indexOf(ui.dtype);document.querySelector('#twheel .wi[data-i=\"'+k+'\"]').click()")
     check(a.pg.is_visible('.tpick'), "tapping the middle type opens the list")
     a.click('.tpick [data-t="cold"]'); eq(a.e("ui.dtype"), "cold", "picked from the list")
     # middle of the wheel lines up with the band

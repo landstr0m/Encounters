@@ -6,6 +6,7 @@
 function resUsed(c, r) {
   return r === "r" ? !!c.rx : !!(c.ue && c.ue[r]);
 }
+// Uses left this encounter of a limited action (X/Day), or null if it has no limit
 function usesLeft(c, p) {
   return p.uses ? p.uses.n - ((c.uses || {})[p.key] || 0) : null;
 }
@@ -35,6 +36,7 @@ function mPools(A) {
 function repPool(P, rq) {
   return (rq && rq.repFor && poolOf(P, rq.repFor)) || P[P.main];
 }
+// The Multiattack pool that counts action n (not a replacement option)
 function poolOf(P, n) {
   return P
     ? P.find(function (q) {
@@ -42,6 +44,7 @@ function poolOf(P, n) {
       })
     : null;
 }
+// The Multiattack replacement option that offers action n ("can replace one attack with ...")
 function repOf(P, n) {
   return P
     ? P.find(function (q) {
@@ -49,9 +52,11 @@ function repOf(P, n) {
       })
     : null;
 }
+// How many attacks of Multiattack pool q this creature has used this turn
 function mUsed(c, q) {
   return (c.mu || {})[q.i] || 0;
 }
+// Attacks left in pool q; 0 if an alternative pool ("or") was already used this turn
 function mLeft(c, P, q) {
   var j,
     rival = false;
@@ -59,11 +64,13 @@ function mLeft(c, P, q) {
   for (j = q.i + 1; j < P.length && P[j].alt; j++) if (mUsed(c, P[j])) rival = true; // a later alternative was used
   return rival ? 0 : q.count - mUsed(c, q);
 }
+// True when no Multiattack attack has been used this turn
 function mIdle(c) {
   return !Object.keys(c.mu || {}).some(function (k) {
     return c.mu[k] > 0;
   });
 }
+// Use (d = 1) or give back (d = -1) one attack of pool q; the first use marks the Action as Multiattack, the last give-back frees it
 function mSpend(c, q, d) {
   c.ue = c.ue || {};
   c.mu = c.mu || {};
@@ -74,6 +81,7 @@ function mSpend(c, q, d) {
     c.ray = {};
   }
 }
+// Why action p is greyed out on the turn card: "res" (action / bonus / reaction already used), "out" (no uses left), "rech" (recharging) or "" (usable)
 function hideWhy(c, A, p) {
   var ue = c.ue || {},
     mine = ue[p.sec] === p.key || (c.mrep || {})[p.key];
@@ -88,6 +96,7 @@ function hideWhy(c, A, p) {
   if (p.rech && c.spent && c.spent[p.key]) return "rech";
   return "";
 }
+// Mark action key as used (on) or not used: spends the action / bonus / reaction, an X/Day use and recharge
 function useAct(c, A, key, on) {
   var p = A.find(function (x) {
     return x.key === key;
@@ -242,6 +251,7 @@ var RID = {
   Enlarged: { on: "s", w: 1, dice: "1d4", dt: "" },
   Raging: { on: "s", w: 1, dice: "rage", dt: "" },
 };
+// Whether rider k (Hex, Hunter's Mark ...) applies when attacker att hits t: self riders always, target riders only from their own caster
 function ridOn(att, t, k) {
   var r = RID[k];
   if (r.on === "s") return true;
@@ -249,6 +259,7 @@ function ridOn(att, t, k) {
   var src = (t.cc || {})[k];
   return src == null || src === att.id;
 }
+// Riders that apply to this attack against targets T: [{k}] for the attacking creature (empty for non-attacks)
 function riders(T) {
   var att = ui.act ? findC(ui.act.id) : findC(S.turnId);
   if (!att || !T.length) return [];
@@ -268,6 +279,7 @@ function riders(T) {
       return { k: k, att: att };
     });
 }
+// Amount boxes for each rider that applies (typed per hit, default 0)
 function ridHTML(T) {
   var R = riders(T);
   if (!R.length) return "";
@@ -304,6 +316,7 @@ function ridFor(att, t) {
     return [ui.rv[x.k], RID[x.k].dt || slot(0).dt || ""];
   });
 }
+// Start tap-to-use for action d of creature c (n = name, how = how it is paid for): resets the pad, preloads damage and the type
 function actBegin(c, d, n, how) {
   ui.rv = {};
   ui.act = { id: c.id, how: how, d: d, n: n, t0: Date.now() };
@@ -349,11 +362,13 @@ function pcEd(l) {
   var e = (l && l.ed) || S.pcEd;
   return e === "2014" ? "2014" : "2024";
 }
+// Lookup key for a spell name (lower case, straight apostrophe)
 function spKey(n) {
   return String(n)
     .replace(/\u2019/g, "'")
     .toLowerCase();
 }
+// Reference entry of a spell: the SRD 5.1 version when ed is "2014" and one exists, else the 2024 one; null if unknown
 function spRef(name, ed) {
   if (!REF || !REF.spells) return null;
   var k = spKey(name);
@@ -371,6 +386,7 @@ function capConds(t) {
     cap,
   );
 }
+// Tap-to-use data for a spell (same shape as a parsed action: kind, save / attack, damage, statuses, area, count); sp holds DC / attack bonus / edition, slv the slot level
 function spellData(name, sp, slv) {
   if (!REF || !REF.spells || !REF.spells.length) return null;
   var lv = slv ? String(slv) : (name.match(/level (\d+) version/i) || [])[1],
@@ -470,6 +486,7 @@ function castSp(A, p) {
         return x.kind === "spell" && (x.dc || x.sat != null);
       }) || p;
 }
+// actBegin() for a spell; a spell with several rays or darts (d.cnt) is aimed one at a time, "(1 of N)"
 function spellBegin(c, d, n, how) {
   if (d.cnt > 1) {
     how.left = d.cnt;
@@ -505,6 +522,7 @@ function actSave(a) {
 function actKey(a) {
   return a ? [a.id, a.n, a.t0 || ""].join("|") : "";
 }
+// Outcome chosen for target t in the running action (hit / miss / fail / save ...), with the default when none is tapped
 function actOut(t) {
   var a = ui.act,
     o = ui.out[t.id];
@@ -553,10 +571,12 @@ function diceAvg(ds) {
   var m = String(ds || "").match(/(\d+)d(\d+)/);
   return m ? Math.floor((+m[1] * (+m[2] + 1)) / 2) : 0;
 }
+// Set the amount of pad slot i (0 = main, 1 = extra) without switching the slot being edited
 function setSlot(i, v) {
   if (i === (ui.ax || 0)) ui.amt = v;
   else ui.amtO = v;
 }
+// Critical hit on / off: adds or removes one extra set of average dice to the damage slots
 function actCrit(on) {
   var D = ui.act.d.dmg || [],
     e0 = D[0] ? diceAvg(D[0].dice) : 0,
@@ -572,14 +592,10 @@ function actCrit(on) {
 function saveMod(c, ab) {
   var k = AK[ab];
   if (c.kind === "pc") {
-    var l = S.lib.find(function (x) {
-      return x.id === c.libId;
-    });
+    var l = libOf(c);
     return l && l.saves && l.saves[k] != null ? +l.saves[k] : null;
   }
-  var m = MON.find(function (x) {
-    return x.id === c.monId;
-  });
+  var m = monById(c.monId);
   if (!m) return null;
   var sv =
       (m.extra.find(function (e) {
@@ -588,12 +604,9 @@ function saveMod(c, ab) {
     r = sv.match(new RegExp(AB[ab] + "\\s*([+\u2212-]\\d+)", "i"));
   return r ? +r[1].replace("\u2212", "-") : Math.floor(((m.abil || [])[ab] - 10) / 2);
 }
+// True if the creature's stat block has Magic Resistance
 function magRes(c) {
-  var m =
-    c.kind === "mon" &&
-    MON.find(function (x) {
-      return x.id === c.monId;
-    });
+  var m = c.kind === "mon" && monById(c.monId);
   return !!(
     m &&
     (m.traits || []).some(function (t) {
@@ -634,6 +647,7 @@ var SLOTS = [
   [4, 3, 3, 3, 3, 2, 1, 1, 1],
   [4, 3, 3, 3, 3, 2, 2, 1, 1],
 ];
+// A player's spell slots by level from the D&D Beyond class list (multiclass table, Pact Magic apart, 2014 half-caster rule when the edition says so)
 function pcSlots(l) {
   var P = ((l && l.parsed) || []).filter(function (p) {
       return +p.level;
@@ -668,6 +682,7 @@ function pcSlots(l) {
         }, 0);
   return { slots: SLOTS[Math.min(20, lv)] || [], pact: pact };
 }
+// First letter upper case
 function cap(t) {
   t = String(t || "");
   return t.charAt(0).toUpperCase() + t.slice(1);
@@ -737,6 +752,7 @@ function slotChoices(c, base) {
   for (var v = base; v <= 9; v++) a.push({ k: null, lvl: v });
   return a;
 }
+// The slot stepper shown while a player spell is being cast: current slot and buttons to go up / down a level
 function slotStep(a) {
   var c = findC(a.id),
     O = slotChoices(c, a.d.base),
@@ -767,6 +783,7 @@ function slotSpend(c, how) {
   c.slu[how.sk] = (c.slu[how.sk] || 0) + 1;
   return " \u00b7 " + (how.sk === "p" ? "Pact slot" : "level " + how.sk + " slot") + " used";
 }
+// Lowest slot of at least level base the character still has, or null
 function slotFor(c, base) {
   return (
     slotOpts(c).filter(function (x) {
@@ -860,6 +877,7 @@ var ITEMDEF = [
   "Antitoxin",
   "Healer's Kit",
 ];
+// Lookup key for an item name (no brackets except Greater / Superior / Supreme, "Basic Poison" in the SRD form)
 function itemKey(n) {
   n = String(n)
     .replace(/\u2019/g, "'")
@@ -872,9 +890,11 @@ function itemKey(n) {
   if (n === "basic poison") n = "poison, basic";
   return n + (g ? " (" + g[1].toLowerCase() + ")" : "");
 }
+// Item name as players know it (the SRD lists "Poison, Basic")
 function itemName(n) {
   return n === "Poison, Basic" ? "Basic Poison" : n;
 }
+// Reference entry (REF.items) of an item, or null
 function itemRef(n) {
   var k = itemKey(n);
   return (
@@ -885,6 +905,7 @@ function itemRef(n) {
     null
   );
 }
+// Tap-to-use data for a consumable (ITEMFX), in the spellData() shape; the character's DEX modifier is used where the item needs it
 function itemData(n, c) {
   var r = itemRef(n),
     f = r && ITEMFX[r.n];
@@ -921,6 +942,7 @@ function itemData(n, c) {
   } else d.kind = "buff";
   return d;
 }
+// Open an item's rules in the Spells tab, with Back closing the drawer
 function itemOpen(n) {
   var r = itemRef(n);
   if (!r) return;
@@ -994,6 +1016,7 @@ function pcItemsHTML(c, l) {
     "</div></details>"
   );
 }
+// The spells a player can cast from the turn card, sorted by level (only known SRD spells; loads the reference first)
 function pcSpellsHTML(c, l) {
   if (!l || !(l.spells || []).length || RO || ui.present) return "";
   if (!REF) {
@@ -1055,6 +1078,7 @@ function feedAdd(h) {
   S.feed = (S.feed || []).slice(-39);
   S.feed.push({ r: S.round || 1, h: h });
 }
+// While a save action runs, show "DC n Ability save" for the player targets on the table view
 function annSave() {
   var a = ui.act;
   if (!a || a.d.kind !== "save" || a.d.save.dc == null) return;
@@ -1081,6 +1105,7 @@ function annSave() {
   );
   save();
 }
+// Draw the table view line (S.ann) for the table screen and viewers; hidden once it is over a turn old
 function renderAnn() {
   var el = $("#ann");
   if (!el) {
@@ -1320,9 +1345,7 @@ function rxOpts(t) {
   var o = [],
     atk = ui.act.d.kind === "atk";
   if (t.kind === "pc") {
-    var l = S.lib.find(function (x) {
-        return x.id === t.libId;
-      }),
+    var l = libOf(t),
       sp = l && l.spells;
     if (!sp || sp.indexOf("Shield") >= 0) o.push({ n: "Shield", st: "Shield" });
     if (atk) o.push({ n: "Uncanny Dodge", half: 1 });
@@ -1344,6 +1367,7 @@ function rxOpts(t) {
   o.push({ n: "Other reaction" });
   return o;
 }
+// Reaction choices for the target ui.rxFor (Shield, Uncanny Dodge ...) while an action is aimed at it
 function rxPick() {
   var t = ui.rxFor && findC(ui.rxFor);
   if (!t || !ui.act) return "";
@@ -1378,6 +1402,7 @@ function actFx(t) {
   if (x && x.half) r = [r[0] / 2, r[1]];
   return r;
 }
+// For target t: [damage factor, statuses apply?] from its outcome (hit = full, saved = half or none, miss = none)
 function actFx0(t) {
   var a = ui.act,
     o = actOut(t);
@@ -1385,6 +1410,7 @@ function actFx0(t) {
   if (a.d.kind === "atk") return o === "hit" ? [1, true] : o === "rsave" ? [1, false] : [0, false];
   return o === "fail" ? [1, true] : [a.d.succ === "half" ? 0.5 : 0, false];
 }
+// One line for the Apply button: what the action does and how many targets hit / missed / saved
 function actSum(T) {
   if (!T.length) return "";
   var base = padSum(Object.keys(ui.pend)),
@@ -1645,11 +1671,13 @@ function actNext(att, a) {
     actBegin(att, a.d, a.n.replace(/ \(\d+ of \d+\)$/, "") + " (" + (h.tot - h2.left + 1) + " of " + h.tot + ")", h2);
   }
 }
+// Sort helper: shorter stat-block text first (used to prefer the simplest of several matches)
 function bySize(m) {
   return function (a, b) {
     return rawOf(m, a).length - rawOf(m, b).length;
   };
 }
+// The Multiattack pips on a card (filled = attacks left); tap to use or give back one, read-only when ro
 function mPips(c, P, q, key, ro) {
   var left = mLeft(c, P, q),
     h = "";

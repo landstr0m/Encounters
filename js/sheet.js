@@ -24,6 +24,7 @@ function acReset(c) {
   if (l) l.ac = v;
   return v;
 }
+// The party-library entry of a player combatant, or null (monsters, effects, removed characters)
 function libOf(c) {
   return c && c.kind === "pc"
     ? S.lib.find(function (x) {
@@ -31,6 +32,7 @@ function libOf(c) {
       })
     : null;
 }
+// Proficiency bonus: set by hand, else from the D&D Beyond class levels, else 2
 function pcPb(l) {
   return (
     l.pb ||
@@ -216,12 +218,7 @@ function editHTML() {
   var c = S.edit != null ? findC(S.edit) : null;
   if (!c || c.kind === "fx")
     return '<p class="muted">Tap ✎ on a row in the table to rename a combatant, change its AC or hit points, or give it extra actions, spells or traits.</p>';
-  var m =
-      c.kind === "mon"
-        ? MON.find(function (x) {
-            return x.id === c.monId;
-          })
-        : null,
+  var m = c.kind === "mon" ? monById(c.monId) : null,
     X = c.x || [];
   var sib =
     c.kind === "mon"
@@ -301,9 +298,9 @@ function editHTML() {
         "</div>"
       );
     }).join("") +
-    '<div class="row"><button class="add" data-act="exadd" style="flex:1">+ Add entry</button></div>' +
+    '<div class="row"><button class="add grow" data-act="exadd">+ Add entry</button></div>' +
     (sib
-      ? '<div class="row"><button data-act="excopy" style="flex:1">Copy extras to the other ' +
+      ? '<div class="row"><button class="grow" data-act="excopy">Copy extras to the other ' +
         sib +
         " " +
         esc(m ? m.name : "") +
@@ -339,7 +336,9 @@ function saveFile(blob, name, done) {
   var file = null;
   try {
     file = new File([blob], name, { type: blob.type });
-  } catch (e) {}
+  } catch (e) {
+    // older browsers have no File(): the download link below is used instead
+  }
   var touch = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
   if (touch && file && navigator.canShare && navigator.canShare({ files: [file] })) {
     navigator
@@ -359,6 +358,7 @@ function saveFile(blob, name, done) {
   dlBlob(blob, name);
   done("Saved " + name + " to your downloads.");
 }
+// Download a blob through a temporary link (the fallback when the share sheet is not available)
 function dlBlob(blob, name) {
   var a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -528,6 +528,7 @@ var DTI = {
 var DTN = "Acid|Bludgeoning|Cold|Fire|Force|Lightning|Necrotic|Piercing|Poison|Psychic|Radiant|Slashing|Thunder";
 var DTRE = new RegExp("\\b(" + DTN + ")\\b(?=(?:,? (?:or |and )?(?:" + DTN + "))* damage)", "g"),
   DTW = new RegExp("\\b(" + DTN + ")\\b", "g");
+// A damage type word with its symbol and colour (.dt-<type>)
 function dtSpan(m) {
   var k = m.toLowerCase();
   return '<span class="dt dt-' + k + '"><i>' + DTI[k] + "</i>" + m + "</span>";
@@ -535,6 +536,7 @@ function dtSpan(m) {
 var AMB = ["Light", "Darkness", "Resistance", "Darkvision", "Fly", "Teleport"];
 var CNRE =
   /\b(Blinded|Charmed|Deafened|Exhaustion|Frightened|Grappled|Incapacitated|Invisible|Paralyzed|Petrified|Poisoned|Prone|Restrained|Stunned|Unconscious)\b/g;
+// One regular expression matching every known spell name (longest first), built once the reference is loaded
 function spRe() {
   if (SPRE || !REF || !REF.spells || !REF.spells.length) return SPRE;
   var n = REF.spells
@@ -613,6 +615,7 @@ function blk(h) {
   });
   return out + "</div>";
 }
+// One stat-block entry (trait or action) as HTML: bold name, then the formatted text
 function ent(n, t) {
   var x = blk(rich(t));
   return x.indexOf("<div") >= 0 ? '<div class="p"><b>' + esc(n) + ".</b> " + x + "</div>" : "<p><b>" + esc(n) + ".</b> " + x + "</p>";
