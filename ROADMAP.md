@@ -6,12 +6,14 @@ Status: ✅ done · 🔨 in progress · 📋 planned · 💡 idea. Last reviewed
 
 **Code review and clean-up done (14 Nov 2026):** Data tab in four sections, habitat lists, shared terms, sturdier start-up and saved-state repair, parallel tests (details in `BUGS.md`). **Structure (14 Nov):** the app is now a page shell, `app.css` and twelve files in `js/`, formatted with Prettier, with a Tests workflow on every push. `DESIGN.md` explains why and lists the open design points.
 
-**Open items (reviewed 14 Nov 2026, in order):**
-1. 📋 **Table test 2**, app as the only tracker. ✅ Pre-checks under the security policy all confirmed by Andrew (14 Nov): linked Google Drive file Update, two-device remote session, Discord post. During it: a timed effect in a real fight, combat sizing on the iPad.
-2. 🔨 **D&D Beyond items:** check with a real sheet after the next workflow run.
+**Prep session 27 Nov 2026:** feedback log `FEEDBACK.md` FB1-FB8 all done (Name as, clear monsters keeping players, save changes, edit effects, usable added actions with Reads as, quirk editing, flavour lists and Random effect); bugs D1, X1, X2 and W2 fixed (`BUGS.md`).
+
+**Open items (reviewed 27 Nov 2026, in order):**
+1. 📋 **Table test 2 (Wednesday 2 Dec)**, app as the only tracker. Also try today's changes at the table: added actions and spells, Name as, Save changes, Random effect, morale / tactic / quirk lines. ✅ Pre-checks under the security policy all confirmed by Andrew (14 Nov): linked Google Drive file Update, two-device remote session, Discord post. During it: a timed effect in a real fight, combat sizing on the iPad.
+2. ✅ **D&D Beyond items:** checked with a real sheet by Andrew (27 Nov), working.
 3. 📋 **v1.0 checklist:** not written yet; write it from the findings of table test 2.
-4. 📋 **Player link: temp HP.**
-5. 📋 **Dungeon Master's Vault import:** waiting for the sheet link.
+4. ✅ **Player link: temp HP** (27 Nov).
+5. 💡 **Dungeon Master's Vault import:** long term; the only player using it (Mortimer) has not sent a detailed sheet (27 Nov).
 6. 📋 Saved target lists for effects; local monster images (storage options listed under Data and edition).
 7. ✅ **Publish only after tests pass** (14 Nov): Pages source switched to GitHub Actions by Andrew; `tests` and `publish` confirmed green. Workflow files are checked before a push (`tools/check_workflows.py`).
 
@@ -33,15 +35,15 @@ Decided 14 Nov (`DESIGN.md` A to C): publish after tests; stay with `localStorag
 - ✅ **Generator extras** (13 Nov): keep (lock) a monster and roll the rest; 12 theme packs (Goblin warband, Undead rising, Cult ritual…); a twist per encounter (26 terrain / hazard / objective / timing / social prompts, added as a hidden effect at initiative 20); morale + quirk line per monster on its turn card (switch); skip monsters used in the last 30 days (`S.seen`, set at combat start); Save to library; Rescale when the party changes (adds or drops monsters to fit the new budget).
 - ✅ **Defeat / Fled** (13 Nov): pad buttons for selected monsters. Defeat = 0 HP at once. Fled = leaves the fight with its HP remembered, counts as defeated (XP yes, loot no), "↺" brings it back.
 - ✅ **End-of-combat summary** (13 Nov): XP total and per player, defeated / fled counts, suggested loot (coins by CR for creatures that carry things, 1-in-6 consumable); in the log and Data → Session. Loot checked by Andrew against the DMG (13 Nov): fine.
-- 📋 **Player link: temp HP** next to Damage / Heal / Set HP.
+- ✅ **Player link: temp HP** (27 Nov): **Temp HP** next to Damage / Heal / Set HP sets the number (temp HP don't stack; 0 clears).
 - 💡 **Player link: full character edit** with one DM switch (a player version of the DM's ✎ sheet: max HP, abilities, saves, defences), so the DM never has to set max HP by hand. Today Kanka / D&D Beyond imports cover max HP well.
 - ✅ **Equipment reference** (13 Nov): 237 SRD 5.2 items (all gear, tools, weapons, the four Potions of Healing, 18 magic potions and oils) in `reference.json`; search or the **Equipment** filter in Spells & Conditions.
 - ✅ **Consumables on the player card** (13 Nov): tap an item on a player's turn → targets → Apply, like monster actions. With effects: Acid, Alchemist's Fire, Holy Water, Oil, Net, Caltrops, Ball Bearings, Hunting Trap, Basic Poison, Potions of Healing (4 grades), Poison, Heroism, Invisibility, Speed. Other items open their rules text.
-- 🔨 **D&D Beyond items:** `dndbeyond.py` now exports each character's inventory (name + quantity); carried consumables show first on the card. Shows after the next D&D Beyond workflow run + **Update from D&D Beyond**; check with a real sheet.
+- ✅ **D&D Beyond items:** `dndbeyond.py` exports each character's inventory (name + quantity); carried consumables show first on the card. Checked with a real sheet by Andrew (27 Nov).
 - ✅ **Named poisons** (13 Nov): the 14 SRD 5.2 sample poisons (Assassin's Blood … Wyvern Poison) in the reference (summarised in `build_reference.py`, as the open5e data lacks them) and under **Poisons ▾** in Consumables, with the Con save DC, damage, half-on-save and conditions preloaded. Serpent Venom confirmed against the book (13 Nov): DC 11 Con, 3d6 Poison, half on a save.
 - 💡 Consumables: count down carried quantities; more potion effects (Resistance type picker, Giant Strength, Growth); spell scrolls; let players tap their own consumables from the player link.
 - 📋 Repeat the table test with the app as the only tracker (paper + app confused players).
-- 📋 **Dungeon Master's Vault character import** (one player keeps his sheet there): same character shape as the Kanka / D&D Beyond imports. Waiting for the sheet link.
+- 💡 **Dungeon Master's Vault character import** (one player, Mortimer, keeps his sheet there): same character shape as the Kanka / D&D Beyond imports. Long term: waiting for a detailed sheet.
 
 1. ✅ **Controlled live table test** (12 Nov) on the iPad with the tap-to-use flow (monster turns, legendary bar, player spells, table view line). Log findings in `BUGS.md`, then fix before v1.0.
 2. ✅ **Data tab redesign** (14 Nov): four sections, one on screen at a time: *Encounters* (generator, prepared encounters), *Session* (last combat, treasure, table view and player links, combat log), *Sources* (Kanka / D&D Beyond, monster files, what is loaded), *Backup* (export / import). Earlier clean-up (6 Nov: one backup file incl. monster files, effect templates, Rules tab renamed Spells & Conditions): group into *Backup* (export / import), *Session* (combat log, table window, prepared encounters) and *Sources* (monster files, spells, Kanka / D&D Beyond), with one line of help each.
@@ -115,7 +117,7 @@ Open follow-ups from A–G:
 - ✅ Status list sorted: General section first, spells the creatures in the encounter can cast listed first, real spell names.
 - ✅ Player spell lists (from D&D Beyond).
 - 💡 Compact stat block setting (Failure / Success inline).
-- 💡 Tap a spell status chip (Bless, Hex…) to open its spell entry.
+- ✅ (27 Nov) Status chips: tap the name for the rule (conditions and spells), × removes.
 
 ### Character library (📋)
 - ✅ Search, ticked first, pinned Add, Delete all; Kanka and D&D Beyond import into one library.
