@@ -1251,6 +1251,21 @@ div.spl small {
   padding: 2px 12px;
   font-weight: 700;
 }
+.ddcbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.ddcbox input {
+  width: 64px;
+  min-height: 38px;
+  text-align: center;
+  font-size: 1.1rem;
+  font-weight: 700;
+  border: 2px dashed var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+}
 .dsv button.on {
   background: var(--accent);
   color: var(--accent-ink);

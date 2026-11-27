@@ -357,7 +357,7 @@ function defHTML() {
         return (b.init == null ? -99 : b.init) - (a.init == null ? -99 : a.init);
       });
   var seg =
-    '<div class="dsv"><b>Saving throw</b>' +
+    '<div class="dsv"><b>Save:</b>' +
     AB.map(function (a, i) {
       return (
         '<button data-act="dsv" data-n="' +
@@ -371,6 +371,17 @@ function defHTML() {
         "</button>"
       );
     }).join("") +
+    // DC: (Andrew, 27 Nov): a DC for the save request, used like a stat-block save (pass / fail from the totals)
+    '<button data-act="ddc" class="' +
+    (ui.ddcOn ? "on" : "") +
+    '" aria-pressed="' +
+    !!ui.ddcOn +
+    '">DC:</button>' +
+    (ui.ddcOn
+      ? '<span class="ddcbox"><button data-act="ddcm" aria-label="DC down">\u2212</button><input id="ddcin" type="number" inputmode="numeric" min="1" max="30" value="' +
+        (ui.ddc || 10) +
+        '" aria-label="DC"><button data-act="ddcp" aria-label="DC up">+</button></span>'
+      : "") +
     "</div>";
   var row = function (c) {
     var d = defs(c),
@@ -419,7 +430,9 @@ function defHTML() {
         k +
         '">\ud83d\udcf1 Ask selected players for a ' +
         ABS[k] +
-        " save</button></div>"
+        " save" +
+        (ui.ddcOn ? " (DC " + (ui.ddc || 10) + ")" : "") +
+        "</button></div>"
       : "") +
     askResHTML(sel) +
     '<p class="muted" style="margin:0 0 6px;font-size:.85rem">Tap creatures to select them; ✕ closes and keeps them selected for the pad. Stat block / Edit show the last one tapped.</p>' +

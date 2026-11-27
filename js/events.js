@@ -1139,6 +1139,12 @@ dr.addEventListener("click", function (e) {
     renderDrawer();
     return;
   }
+  if (act === "ddc" || act === "ddcm" || act === "ddcp") {
+    if (act === "ddc") ui.ddcOn = !ui.ddcOn;
+    ui.ddc = Math.max(1, Math.min(30, (ui.ddc || 10) + (act === "ddcm" ? -1 : act === "ddcp" ? 1 : 0)));
+    renderDrawer();
+    return;
+  }
   if (act === "asksave") {
     toast(
       askSave(
@@ -1147,9 +1153,12 @@ dr.addEventListener("click", function (e) {
         }),
         +b.dataset.n,
         "",
+        ui.ddcOn ? ui.ddc || 10 : null,
+        null,
       ),
     );
     save();
+    renderDrawer();
     return;
   }
   if (act === "pgrp") {
@@ -1608,7 +1617,10 @@ dr.addEventListener("input", function (e) {
   if (t.id === "monurl" || t.id === "mongkey")
     ui[t.id] = t.value; // typed text survives a redraw of the Data tab
   else if (t.id === "asname") ui.asName = t.value;
-  else if (t.dataset.ex === "n" || t.dataset.ex === "d") {
+  else if (t.id === "ddcin") {
+    var dv = Math.round(+t.value);
+    if (dv >= 1 && dv <= 30) ui.ddc = dv;
+  } else if (t.dataset.ex === "n" || t.dataset.ex === "d") {
     // FB6: the "Reads as" line follows the typing; the value itself is stored on change, as before
     var xc = findC(S.edit),
       xx = xc && (xc.x || [])[+t.dataset.i],
