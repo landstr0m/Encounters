@@ -243,6 +243,11 @@ function editHTML() {
     '"></label>' +
     (c.kind === "pc" ? pcSheetHTML(c) : "") +
     (c.kind === "mon"
+      ? '<label class="w">Morale and quirk (DM only; blank = none)<textarea data-ed="q" rows="2" maxlength="300" placeholder="e.g. Morale: Flees when Bloodied · Quirk: hums while fighting">' +
+        esc(c.q || "") +
+        '</textarea><button type="button" data-act="qroll">New random line</button></label>'
+      : "") +
+    (c.kind === "mon"
       ? '<label class="w">Custom group (blank = none)<input data-ed="cg" type="text" maxlength="30" placeholder="e.g. Bandits" value="' +
         esc(c.cg || "") +
         '"></label>'

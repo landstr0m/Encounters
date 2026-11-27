@@ -1246,6 +1246,17 @@ dr.addEventListener("click", function (e) {
       S.enc.splice(+b.dataset.i, 1);
       ui.emsg = "Deleted.";
     }
+  } else if (act === "qroll") {
+    var qc = findC(S.edit),
+      qm =
+        qc &&
+        MON.find(function (x) {
+          return x.id === qc.monId;
+        });
+    if (qm) {
+      snap("new quirk");
+      qc.q = quirkLine(qm);
+    }
   } else if (act === "sedit") {
     S.edit = S.statC;
     S.tab = "edit";
@@ -1656,6 +1667,11 @@ dr.addEventListener("change", function (e) {
       } else t.value = c.hp;
     } else if (f === "hideBase") {
       c.hideBase = t.checked;
+    } else if (f === "q") {
+      // morale and quirk line (DM only, never sent to the table view); blank removes it
+      var qv = t.value.trim().slice(0, 300);
+      if (qv) c.q = qv;
+      else delete c.q;
     } else if (f === "cg") {
       setGroup([c], t.value);
       var ii = dr.querySelector('[data-ed="init"]');

@@ -1904,6 +1904,22 @@ def added_actions_are_usable(b):
 
 
 @test
+def quirk_in_editor(b):
+    """Morale and quirk line can be seen and changed in ✎ (DM only)."""
+    a = App(b)
+    g = a.mon("mm-goblin-warrior")[0]
+    a.e(f"findC({g}).q='Morale: Flees when Bloodied';S.edit={g};S.tab='edit';ui.drawer=true;renderDrawer()")
+    eq(a.pg.input_value('#drawer textarea[data-ed="q"]'), "Morale: Flees when Bloodied", "shown in the editor")
+    a.pg.fill('#drawer textarea[data-ed="q"]', "Quirk: sings"); a.pg.dispatch_event('#drawer textarea[data-ed="q"]', "change")
+    eq(a.e(f"findC({g}).q"), "Quirk: sings", "edited")
+    a.click('#drawer [data-act="qroll"]'); check(a.e(f"findC({g}).q").startswith("Morale: "), "new random line")
+    a.pg.fill('#drawer textarea[data-ed="q"]', ""); a.pg.dispatch_event('#drawer textarea[data-ed="q"]', "change")
+    eq(a.e(f"findC({g}).q === undefined"), True, "blank removes it")
+    check("Morale" not in a.e("JSON.stringify(tableSnap())"), "never sent to the table view")
+    eq(a.errors, [], "errors:")
+
+
+@test
 def encounter_generator_and_namer(b):
     """Data tab: themed random encounter inside the party's XP budget; adjective names for groups."""
     a = App(b, 1024, 768)

@@ -107,7 +107,7 @@ After an update, open the app once while online, then close and reopen it to get
 - Roll tables (Beholder Eye Rays, Umber Hulk Confusing Gaze…) are shown as one row per result, and every entry puts Failure / Success on their own lines.
 - Dice to roll are highlighted, attack bonuses green, DCs amber, and damage types have their own colour and symbol (🔥 Fire, ❄️ Cold, ⚡ Lightning, 💀 Necrotic…), also in the defences lines and the damage-type pickers. Spell names (blue) and conditions (red, e.g. *Paralyzed*) are links: tap to read the rule, then **◂ Stat block** to go back. Spells missing from the data (see Spells & Conditions tab) don't link.
 - ✎ Edit per creature: name, AC, HP, initiative, extra actions/traits/notes (can be copied to every creature of that type), or a custom group.
-- **Added actions work like stat-block actions** (monsters and players): they get a card with **Use** on the turn card, targeting and Apply. Write them the stat-block way, e.g. `Melee Attack Roll: +4, reach 5 ft. Hit: 1d8+2 Slashing` or `Dexterity Saving Throw: DC 13. Failure: 2d6 Fire damage. Success: Half damage.`; put `(Recharge 5-6)` or `(1/Day)` in the name. Small slips are read anyway (`+4 to hit`, dice without the average, lower-case damage types). The **Reads as** line under each entry shows what the app understood while you type; "Text only" means Use just marks it as used.
+- **Added actions work like stat-block actions** (monsters and players): a card with **Use** on the turn card, targeting and Apply. How to write them: see *Writing added actions and spells* below.
 - **Data → Sources → Your files:** import your own monster JSON files; they stay on this device and override built-in entries with the same name. The card tells you what happened: **Loaded** or **Not loaded** with the reason and the time, then the list of files on this device (picked or linked, when read). A picked file is a copy; add it again after you change it. Only linked files have an **Update** button.
 - **Or add it by link** (same card): paste a link to the file and press **Add link**. The app reads it once and stores it like a picked file, so the table still works offline; **Update** reads the link again after you change the file. This saves copying the file to each device by hand. The link stays on the device and in your backup, never in the repository or on players' devices.
   - Links are read from these hosts only (the page's security policy allows no others, see *Security* below). **Works as it is:** a Dropbox share link, the *Raw* link of a secret GitHub Gist (or another raw GitHub link), a Supabase Storage link. A file anywhere else: download it and add the file itself.
@@ -137,6 +137,27 @@ After an update, open the app once while online, then close and reopen it to get
 - Phone (≤600 px, or held sideways): two-line rows and an icon toolbar, meant for building encounters on the go. Sideways, the action pad docks on the right. Running combat is best on the iPad or laptop.
 - The initiative strip is hidden until combat starts.
 
+## Writing added actions and spells (✎ Edit)
+
+Open a creature with ✎, then **+ Add entry** under *Extra actions, spells and traits*. Pick the type (Action, Bonus action, Reaction, Trait), give it a name and write the text the way a 2024 stat block does. The **Reads as** line under the text shows what the app understood while you type: if it says what you meant, the card will work in combat. "Text only" means the app found no attack, save or spell, so **Use** only marks the action as used. Traits are shown as text and have no Use button.
+
+| What | Name | Text |
+|------|------|------|
+| Weapon attack | `Longbow` | `Ranged Attack Roll: +4, range 150/600 ft. Hit: 1d8+2 Piercing` |
+| Save effect | `Fire Spit (Recharge 5-6)` | `Dexterity Saving Throw: DC 12. Failure: 2d6 Fire damage. Success: Half damage.` |
+| Condition on a hit | `Grasping Claw` | `Melee Attack Roll: +5, reach 5 ft. Hit: 1d6+3 Slashing damage, and the target has the Grappled condition (escape DC 13).` |
+| Limited uses | `Healing Draught (1/Day)` | free text, or an attack or save as above |
+| Spell list | `Spellcasting` | `The goblin casts one of the following spells (spell save DC 12, +4 to hit with spell attacks): At Will: Fire Bolt 1/Day Each: Hold Person, Fireball (level 3 version)` |
+| One spell | `Hold Person (1/Day)` | `The goblin casts Hold Person.` |
+
+**Rules the reader follows**
+- **Limits go in the name:** `(Recharge 5-6)`, `(Recharge after a Long Rest)`, `(2/Day)`. For monsters, /Day means per encounter: the count resets when combat starts.
+- **Forgiven slips:** `+4 to hit` instead of `Melee Attack Roll: +4`, dice without the average (`1d8+2`), lower-case damage types, and a missing word "damage" after a damage type.
+- **Spell list:** the name must start with `Spellcasting`; the DC and attack bonus must use the words `spell save DC 12` and `+4 to hit with spell attacks`; groups are `At Will:`, `1/Day:`, `2/Day Each:` with spells separated by commas; `(level 3 version)` after a spell casts it at that level.
+- **One spell as its own action:** write `casts <Spell>.` with nothing in brackets after the spell name except `(level N version)`; `casts Hold Person (spell save DC 12).` is not read as a spell. Its DC comes from the creature's own Spellcasting entry, so a creature without one gets no DC: use a spell list instead, even for one spell.
+- **Spell names must match the reference** (SRD 5.2 or 5.1 by the edition switch, plus spells from your files). A misspelt spell still shows as a spell, but in combat its button only marks it as used. The Reads as line does not list the spells yet, so check the spelling.
+- **Hide the stat block's actions** (tick box in ✎) when the added entries replace them, for example a different weapon set; **Copy extras to the other …** gives the same entries to every creature of that type.
+
 ## Encounter generator and monster names
 - **Data → Encounters → Encounter generator** rolls a random group of monsters for the party currently in the tracker. Pick the **difficulty** (Low / Moderate / High, the 2024 XP budgets), an **environment**, a **creature type** and a **group shape** (leader and followers, many weak, few strong, or any mix), then **Generate**. **Roll again** until you like it, ⓘ opens a stat block, **Add to encounter** puts them in the tracker (Undo removes them all).
 - The total lands between the tier below and the tier you picked; no monster is above the party's average level in CR (one higher on High), and the group is at most twice the party size.
@@ -147,7 +168,7 @@ After an update, open the app once while online, then close and reopen it to get
 - **Twist:** each roll comes with a prompt (terrain, hazard, objective, timing or social); ↻ gives another. On **Add to encounter** it becomes a hidden effect at initiative 20, so it reminds you each round and players never see it.
 - **Save to library** stores the roll under Data → Encounters → Prepared encounters without touching the tracker.
 - **Rescale:** if a player joins or leaves before combat starts, the generator offers to add or drop monsters so the same difficulty still fits.
-- **More options:** skip monsters used in the last 30 days; give each new monster a **morale and quirk line** ("Morale: Flees when Bloodied · Quirk: hums while fighting") shown on its turn card for you only.
+- **More options:** skip monsters used in the last 30 days; give each new monster a **morale and quirk line** ("Morale: Flees when Bloodied · Quirk: hums while fighting") shown on its turn card for you only. See or change it in ✎ Edit (*Morale and quirk*); **New random line** rolls another, blank removes it.
 - **Name groups with adjectives** (same place): when you add several of one monster they become "Mean Ogre", "Smelly Ogre", "Tall Ogre" instead of "Ogre 1, 2, 3". Works for monsters added by hand too: the same switch is in **Add → Monsters**, next to **Name as**, where you can give the next group its own name (Scouts added as "Lizardfolk" become "Bold Lizardfolk", "Scarred Lizardfolk"). The name is used for one group, then the box clears. Rename any of them with ✎ as usual.
 
 ## Defeat, Fled and the end-of-combat summary
