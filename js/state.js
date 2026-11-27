@@ -329,61 +329,7 @@ function adjName(base, used) {
   used[n] = 1;
   return n;
 }
-// Morale + quirk line per monster (Data tab switch, S.quirk): DM-only flavour on the turn card, never sent to the table view.
-var MORALE = [
-  "Flees when Bloodied",
-  "Flees when it is the last one standing",
-  "Fights to the death",
-  "Surrenders when Bloodied",
-  "Flees if the leader falls",
-  "Runs for help when Bloodied",
-  "Fights on while any ally stands",
-  "Bargains for its life at low HP",
-];
-var QUIRK = [
-  "hums while fighting",
-  "taunts the smallest foe",
-  "keeps glancing at the exit",
-  "protects its nearest ally",
-  "goes for whoever hit it last",
-  "hates fire",
-  "collects trophies",
-  "talks to itself",
-  "fights dirty",
-  "shows off",
-  "goes for the loudest foe",
-  "is afraid of magic",
-  "hides a limp",
-  "wants the shiniest thing in sight",
-  "laughs when hit",
-  "never turns its back",
-  "holds a grudge against spellcasters",
-  "keeps count of its kills out loud",
-  "stays near cover",
-  "charges the farthest foe",
-];
-var QBEAST = [
-  "goes for whoever hit it last",
-  "attacks the nearest foe",
-  "guards its spot",
-  "drags a downed foe away",
-  "goes for the smallest foe",
-  "is hungry: goes for the weakest",
-  "circles before it strikes",
-  "backs off from fire",
-];
-function quirkLine(m) {
-  var mind = m.abil && m.abil[3] <= 3,
-    P = function (A) {
-      return A[Math.floor(Math.random() * A.length)];
-    };
-  return (
-    "Morale: " +
-    (mind && ["ooze", "construct", "plant", "undead"].indexOf(m.ctype) >= 0 ? "Fights until destroyed" : P(MORALE)) +
-    " \u00b7 Quirk: " +
-    P(mind ? QBEAST : QUIRK)
-  );
-}
+// Morale / tactic / quirk lines (quirkLine) live in js/flavour.js.
 // nameAs (optional, FB2): an own name for the group ("Lizardfolk" for Scouts); adjectives or numbers are added to it.
 function addMon(id, qty, nameAs) {
   var m = MON.find(function (x) {

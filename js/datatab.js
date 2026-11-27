@@ -122,34 +122,7 @@ var GPACK = [
   ["ooze", "Ooze and fungus", ["ooze"], /myconid|violet fungus|shrieker|gas spore|shambling/i],
   ["vault", "Vault guardians", ["construct"], /mimic|gargoyle|animated|golem|helmed|shield guardian|flameskull/i],
 ];
-var TWISTS = [
-  ["Terrain", "Difficult terrain covers half the area (rubble, mud or roots)."],
-  ["Terrain", "High ground: a ledge 10 feet up gives ranged attackers cover."],
-  ["Terrain", "A chasm or stream splits the area, with one narrow crossing."],
-  ["Terrain", "Fog or dim light: Lightly Obscured beyond 30 feet."],
-  ["Terrain", "Tight quarters: only two creatures can fight side by side."],
-  ["Terrain", "Plenty of cover: pillars, trees or crates every 10 feet."],
-  ["Hazard", "Something is burning; the fire spreads 5 feet each round."],
-  ["Hazard", "Unstable footing: DC 10 Dexterity save or Prone when a creature Dashes."],
-  ["Hazard", "A hidden pit or snare lies between the two sides."],
-  ["Hazard", "Rising water or sliding sand: the low ground is lost on round 4."],
-  ["Hazard", "Noise here brings something else in 1d4 rounds."],
-  ["Hazard", "Brittle floor or ice: heavy impacts crack it."],
-  ["Objective", "They guard a prisoner, a chest or a lever. Reaching it ends the fight."],
-  ["Objective", "One enemy carries a message or key and tries to escape with it."],
-  ["Objective", "A bystander is in danger and needs protecting."],
-  ["Objective", "The enemies want captives: they knock out and drag away."],
-  ["Objective", "A ritual or mechanism completes at the end of round 4 unless interrupted."],
-  ["Objective", "The enemies are fighting each other when the party arrives."],
-  ["Timing", "Reinforcements arrive on round 3: add half the followers again."],
-  ["Timing", "The enemies are caught off guard: eating, sleeping or arguing."],
-  ["Timing", "Ambush: the enemies are hidden; compare Stealth with Passive Perception."],
-  ["Timing", "The leader holds back until the first follower falls."],
-  ["Timing", "They flee at the first casualty and return later with help."],
-  ["Social", "They can be talked down: hungry, lost or under orders they dislike."],
-  ["Social", "One of them recognises a party member."],
-  ["Social", "They offer a trade or a toll before weapons are drawn."],
-];
+// Encounter twists (TWISTS, twistDraw) live in js/flavour.js, shared with Add > Effects > Random effect.
 function genOpt() {
   S.gen = S.gen || {};
   var G = S.gen;
@@ -374,7 +347,7 @@ function genRoll(keep) {
   best.miss = U.miss;
   best.avg = U.avg;
   best.lab = best.xp <= U.B[0] ? "Low" : best.xp <= U.B[1] ? "Moderate" : "High";
-  if (G.tw) best.twist = rnd(TWISTS);
+  if (G.tw) best.twist = twistDraw();
   return best;
 }
 function genTitle(R) {
@@ -945,7 +918,7 @@ function genHTML() {
     chk("tw", G.tw, "Add a twist (terrain, hazard, objective or timing) as a hidden reminder") +
     chk("fresh", G.fresh, "Skip monsters used in the last 30 days") +
     chk("namer", S.namer, "Name groups with adjectives (Mean Ogre, Smelly Ogre) instead of numbers") +
-    chk("quirk", S.quirk, "Give each new monster a morale and quirk line (DM only)") +
+    chk("quirk", S.quirk, "Give each new monster a morale, tactic and quirk line (DM only)") +
     "</details>" +
     (D
       ? '<div class="lib"><span class="grow"><b>The party changed.</b> <span class="meta">The generated monsters are now ' +
@@ -1034,7 +1007,7 @@ function genAct(act, b) {
   } else if (act === "gentw" && ok) {
     var o = R.twist;
     do {
-      R.twist = TWISTS[Math.floor(Math.random() * TWISTS.length)];
+      R.twist = twistDraw();
     } while (R.twist === o);
   } else if (act === "genadd" && ok) {
     snap("Add generated encounter");

@@ -1931,6 +1931,51 @@ def quirk_in_editor(b):
 
 
 @test
+def flavour_lists_are_large_and_do_not_repeat(b):
+    """Morale / tactic / quirk lines, twists and random effects: big enough for 4 encounters x 8 monsters, no repeats, valid fields."""
+    a = App(b, 1024, 768)
+    sizes = a.j("{m:MORALE.length,t:TACTIC.length,q:QUIRK.length,mb:MORALE_BEAST.length,tb:TACTIC_BEAST.length,qb:QUIRK_BEAST.length,"
+                "mm:MORALE_MINDLESS.length,tm:TACTIC_MINDLESS.length,qm:QUIRK_MINDLESS.length,tw:TWEFFECTS.length,fx:FXRAND.length}")
+    for k, lo in (("m", 40), ("t", 40), ("q", 80), ("mb", 32), ("tb", 32), ("qb", 32), ("mm", 20), ("tm", 20), ("qm", 20), ("tw", 80), ("fx", 60)):
+        check(sizes[k] >= lo, f"{k}: {sizes[k]} entries, want at least {lo}")
+    dup = a.j("[MORALE,TACTIC,QUIRK,MORALE_BEAST,TACTIC_BEAST,QUIRK_BEAST,MORALE_MINDLESS,TACTIC_MINDLESS,QUIRK_MINDLESS].map(function(L){"
+              "return L.length-new Set(L.map(function(x){return x.toLowerCase()})).size})")
+    eq(dup, [0] * 9, "no duplicate entries")
+    eq(a.e("TWEFFECTS.length-new Set(TWEFFECTS.map(function(e){return e.n})).size"), 0, "effect names are unique")
+    rare = a.e("MORALE.filter(function(x){return /to the end|last breath|to the death/i.test(x)}).length/MORALE.length")
+    check(0 < rare <= 0.06, f"fight-to-the-end morale is rare: {rare}")
+    # 32 thinking monsters (4 encounters x 8): no morale, tactic or quirk repeats
+    for kind, mid in (("mind", "mm-bandit"), ("beast", "mm-wolf")):
+        a.e("S.bags={}")
+        L = a.j(f"(function(){{var m=MON.find(function(x){{return x.id==='{mid}'}}),o=[];for(var i=0;i<32;i++)o.push(quirkLine(m));return o}})()")
+        parts = [x.split(" \u00b7 ") for x in L]
+        for i, lab in enumerate(("Morale", "Tactic", "Quirk")):
+            col = [p[i] for p in parts]
+            check(all(c.startswith(lab + ": ") for c in col), f"{kind}: {lab} label")
+            eq(len(set(col)), 32, f"{kind}: no {lab} repeats in 32 monsters")
+        check(all("{loot}" not in x for x in L), "loot placeholder filled")
+    check("about 150 gp" in a.e("lootOffer('5')") and "about 5 gp" in a.e("lootOffer('1/4')"), "offers scale with CR")
+    zl = a.e("quirkLine(MON.find(function(x){return x.id==='mm-zombie'}))")
+    check(any(x in zl for x in a.j("MORALE_MINDLESS")), f"mindless creatures use their own list: {zl}")
+    # effects: valid fields, 12 random effects all different
+    bad = a.j("TWEFFECTS.filter(function(e){var f=e.fx||{};return e.t.length>200||(f.st&&CONDS.concat(GEN).indexOf(f.st)<0)||(f.dt&&DTYPES.indexOf(f.dt)<0)||(f.sv&&!/^[0-5]$/.test(f.sv))}).map(function(e){return e.n})")
+    eq(bad, [], "effect fields are valid statuses, damage types, saves; text fits the note box")
+    a.e("S.bags={}")
+    names = a.j("(function(){var o=[];for(var i=0;i<12;i++)o.push(randomEffect().name);return o})()")
+    eq(len(set(names)), 12, "12 random effects in a row, all different")
+    check(not any(a.e(f"TWEFFECTS.some(function(e){{return e.n==={json.dumps(n)}&&e.s}})") for n in names), "social twists are not random effects")
+    # buttons: Random effect fills the form; quirk switch in Add > Monsters
+    a.click('[data-act="openadd"]'); a.e("S.tab='add';S.sub='effects';renderDrawer()")
+    a.click('#drawer [data-act="fxrand"]')
+    check(a.pg.input_value("#fxname") and a.pg.input_value("#fxinit"), "Random effect fills name and initiative")
+    a.click('#drawer [data-act="addfx"]'); eq(a.e("S.list.filter(function(c){return c.kind==='fx'}).length"), 1, "and it can be added")
+    a.e("S.sub='monsters';S.quirk=false;renderDrawer()")
+    a.click('#drawer input[data-act="genchk"][data-k="quirk"]'); eq(a.e("!!S.quirk"), True, "quirk switch in Add > Monsters")
+    a.e("addMon('mm-scout',1)"); check(a.e("S.list[S.list.length-1].q||''").startswith("Morale: "), "a single added monster gets a line too")
+    eq(a.errors, [], "errors:")
+
+
+@test
 def encounter_generator_and_namer(b):
     """Data tab: themed random encounter inside the party's XP budget; adjective names for groups."""
     a = App(b, 1024, 768)

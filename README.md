@@ -158,6 +158,21 @@ Open a creature with ✎, then **+ Add entry** under *Extra actions, spells and 
 - **Spell names must match the reference** (SRD 5.2 or 5.1 by the edition switch, plus spells from your files). A misspelt spell still shows as a spell, but in combat its button only marks it as used. The Reads as line does not list the spells yet, so check the spelling.
 - **Hide the stat block's actions** (tick box in ✎) when the added entries replace them, for example a different weapon set; **Copy extras to the other …** gives the same entries to every creature of that type.
 
+## Morale, tactics, quirks and random effects
+
+All random flavour lives in `js/flavour.js`.
+
+**Monster lines:** a monster gets one morale line (when it stops fighting), one tactic (what it tries to do) and one quirk (a hook, a second goal, a habit or a spare-me offer).
+- **Thinking creatures:** 40 morale, 45 tactics and 88 quirks. 9 of the quirks are offers of goods worth about the creature's CR: about 5 gp up to CR 1/4, 15 gp up to CR 1, 50 gp up to CR 4, 150 gp up to CR 8, 500 gp above (a rule of thumb, not a DMG table).
+- **Beasts** (Int 3 or less): 32 of each.
+- **Mindless creatures** (Int 3 or less; ooze, construct, plant or undead): 20 of each.
+
+Most morale lines end a fight early (flee, yield, bargain). "Fights to the end" and "rages" are about 1 in 20.
+
+**Twists and random effects:** 84 encounter twists (terrain, hazards, objectives, timing, social) are shared by the generator and **Add → Effects → 🎲 Random effect**. The Random effect button fills the effect form with any of the 71 non-social ones; 32 of them come with damage, a save, a status or a timer already set. Check the numbers, then Add effect. DCs (11-13) and dice (1d4-2d6) suit levels 1-3, so raise them for stronger parties.
+
+**No repeats:** every list is drawn without replacement and remembered on the device, so nothing repeats until the whole list has been used. 4 encounters of 8 monsters of one kind use 32 lines and see no repeat (the mindless lists start again after 20).
+
 ## Encounter generator and monster names
 - **Data → Encounters → Encounter generator** rolls a random group of monsters for the party currently in the tracker. Pick the **difficulty** (Low / Moderate / High, the 2024 XP budgets), an **environment**, a **creature type** and a **group shape** (leader and followers, many weak, few strong, or any mix), then **Generate**. **Roll again** until you like it, ⓘ opens a stat block, **Add to encounter** puts them in the tracker (Undo removes them all).
 - The total lands between the tier below and the tier you picked; no monster is above the party's average level in CR (one higher on High), and the group is at most twice the party size.
@@ -168,7 +183,7 @@ Open a creature with ✎, then **+ Add entry** under *Extra actions, spells and 
 - **Twist:** each roll comes with a prompt (terrain, hazard, objective, timing or social); ↻ gives another. On **Add to encounter** it becomes a hidden effect at initiative 20, so it reminds you each round and players never see it.
 - **Save to library** stores the roll under Data → Encounters → Prepared encounters without touching the tracker.
 - **Rescale:** if a player joins or leaves before combat starts, the generator offers to add or drop monsters so the same difficulty still fits.
-- **More options:** skip monsters used in the last 30 days; give each new monster a **morale and quirk line** ("Morale: Flees when Bloodied · Quirk: hums while fighting") shown on its turn card for you only. See or change it in ✎ Edit (*Morale and quirk*); **New random line** rolls another, blank removes it.
+- **More options:** skip monsters used in the last 30 days; give each new monster a **morale, tactic and quirk line** ("Morale: Surrenders when Bloodied and offers information to live · Tactic: Targets whoever heals the others · Quirk: Offers a silver locket (about 15 gp) if spared") shown on its turn card for you only. The same switch is in **Add → Monsters**. See or change it in ✎ Edit (*Morale and quirk*); **New random line** rolls another, blank removes it.
 - **Name groups with adjectives** (same place): when you add several of one monster they become "Mean Ogre", "Smelly Ogre", "Tall Ogre" instead of "Ogre 1, 2, 3". Works for monsters added by hand too: the same switch is in **Add → Monsters**, next to **Name as**, where you can give the next group its own name (Scouts added as "Lizardfolk" become "Bold Lizardfolk", "Scarred Lizardfolk"). The name is used for one group, then the box clears. Rename any of them with ✎ as usual.
 
 ## Defeat, Fled and the end-of-combat summary
@@ -270,7 +285,7 @@ Then bump `CACHE` in `sw.js` so installed apps pick up the change. Log bugs and 
 | `index.html` | The page shell only |
 | `app.css` | Styles |
 | `js/boot.js` | Starts the app: loads `monsters.json`, then the eleven parts below in order. The code map at its top lists every file and feature block |
-| `js/rules.js`, `state.js`, `bar.js`, `actions.js`, `board.js`, `drawer.js`, `datatab.js`, `sheet.js`, `parser.js`, `events.js`, `session.js` | The program, in load order: rules data, state and combat logic, top bar, tap-to-use actions, board, drawer panels, Data tab and generator, character sheet and backup, action parser, event handlers, remote session |
+| `js/rules.js`, `flavour.js`, `state.js`, `bar.js`, `actions.js`, `board.js`, `drawer.js`, `datatab.js`, `sheet.js`, `parser.js`, `events.js`, `session.js` | The program, in load order: rules data, random flavour (morale, tactics, quirks, twists, random effects), state and combat logic, top bar, tap-to-use actions, board, drawer panels, Data tab and generator, character sheet and backup, action parser, event handlers, remote session |
 | `statuses.js` | Rule text shown for each status (edit wording here; mechanics are in `js/rules.js`) |
 | `reference-2014.json` | SRD 5.1 spells for characters on 2014 rules (built by `tools/build_reference.py …/srd-2014`) |
 | `.prettierrc`, `.prettierignore` | Code formatting (run `npx prettier --write .` after editing) |

@@ -1463,6 +1463,10 @@ dr.addEventListener("click", function (e) {
       t3 = i3[0] === "b" ? FXT[+i3.slice(1)] : (S.fxLib || [])[+i3.slice(1)];
     if (t3) ui.fx = Object.assign(fxBlank(), clone(t3));
     ui.msg = t3 ? "Loaded \u201c" + t3.name + "\u201d: check the numbers, then Add effect." : "";
+  } else if (act === "fxrand") {
+    ui.fx = Object.assign(fxBlank(), randomEffect());
+    ui.fxEdit = null;
+    ui.msg = "Random: \u201c" + ui.fx.name + "\u201d. Check the numbers, then Add effect; tap again for another.";
   } else if (act === "fxtrm") {
     (S.fxLib || []).splice(+b.dataset.i, 1);
   } else if (act === "fxsave") {
@@ -1600,8 +1604,7 @@ dr.addEventListener("change", function (e) {
     if (gk === "namer" || gk === "quirk") S[gk] = t.checked;
     else {
       genOpt()[gk] = t.checked;
-      if (gk === "tw" && ui.genRes && ui.genRes.items)
-        ui.genRes.twist = t.checked ? TWISTS[Math.floor(Math.random() * TWISTS.length)] : null;
+      if (gk === "tw" && ui.genRes && ui.genRes.items) ui.genRes.twist = t.checked ? twistDraw() : null;
     }
     save();
     renderDrawer();

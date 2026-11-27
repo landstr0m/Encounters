@@ -2,6 +2,7 @@
    index.html is only the page shell; app.css holds the styles; the program is the files in js/, loaded in this order:
      boot.js     this file: monster files kept on this device, loading monsters.json, then loading the parts below
      rules.js    1  rules data: XP tables, statuses, spell effects, shared terms (AK / AB / ABS, DEFK, NOSAVE)
+     flavour.js  1b random flavour: morale / tactic / quirk lines, encounter twists, random effects (drawn without repeats)
      state.js    2  state (S saved, ui screen-only), combat logic: turns, damage, healing, undo, action log
      bar.js      3  top bar and initiative strip
      actions.js  4  tap-to-use: action economy, targeting, spells, consumables, action cards
@@ -438,7 +439,7 @@ function readMonText(fname, text, done, link) {
 }
 
 // ================= START-UP: load monsters.json (+ files imported on this device), then the parts =================
-var PARTS = ["rules", "state", "bar", "actions", "board", "drawer", "datatab", "sheet", "parser", "events", "session"];
+var PARTS = ["rules", "flavour", "state", "bar", "actions", "board", "drawer", "datatab", "sheet", "parser", "events", "session"];
 var MON = [],
   BOOT_BASE = [],
   STARTED = false;

@@ -1,12 +1,13 @@
 // Offline cache. Serves saved files instantly, then refreshes them in the background,
 // so a new version you publish shows up the next time you open the app (online once).
-var CACHE = "encounter-tracker-v100";
+var CACHE = "encounter-tracker-v101";
 var FILES = [
   "./",
   "index.html",
   "app.css",
   "js/boot.js",
   "js/rules.js",
+  "js/flavour.js",
   "js/state.js",
   "js/bar.js",
   "js/actions.js",

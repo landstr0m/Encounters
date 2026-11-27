@@ -403,7 +403,7 @@ function fxFields(f) {
 function fxTplHTML() {
   var L = S.fxLib || [];
   return (
-    '<div class="fxt"><b>Templates</b> ' +
+    '<div class="fxt"><b>Templates</b> <button data-act="fxrand" title="A random hazard, terrain, objective or timer; tap again for another">\ud83c\udfb2 Random effect</button>' +
     FXT.map(function (t, i) {
       return '<button data-act="fxtpl" data-i="b' + i + '">' + esc(t.name) + "</button>";
     }).join("") +
@@ -589,7 +589,9 @@ function addTopHTML() {
         // FB1 / FB2: the namer switch where monsters are added, and an optional own name for the next group
         '<div class="lib addnm"><label><input type="checkbox" data-act="genchk" data-k="namer"' +
         (S.namer ? " checked" : "") +
-        '><span>Adjective names (Mean Ogre, Smelly Ogre)</span></label><input id="asname" type="text" maxlength="40" placeholder="Name as (optional, e.g. Lizardfolk)" value="' +
+        '><span>Adjective names (Mean Ogre, Smelly Ogre)</span></label><label><input type="checkbox" data-act="genchk" data-k="quirk"' +
+        (S.quirk ? " checked" : "") +
+        '><span>Morale, tactic and quirk line (DM only)</span></label><input id="asname" type="text" maxlength="40" placeholder="Name as (optional, e.g. Lizardfolk)" value="' +
         esc(ui.asName || "") +
         '" aria-label="Name the next monsters you add"></div>' +
         '<input class="search" id="search" type="search" placeholder="Search monsters" value="' +
