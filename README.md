@@ -67,6 +67,7 @@ After an update, open the app once while online, then close and reopen it to get
 
 **Effects (lair actions, hazards, timers)**
 - **＋ Add → Effects:** name, initiative, a note for you, and whether players see it.
+- **Edit** on an effect's row (or its turn card) opens the same form filled in; **Save changes** updates it in place.
 - Optional payload: damage dice as a reminder (e.g. `2d6`), damage type, save (ability + DC), and a status lasting its normal duration, 1 round, or to the end of the target's next turn.
 - On its turn press **Apply…**: the Saves view opens on that ability and the pad is preloaded. Select the targets, type the roll, then **Apply** (failed save: damage + its status, already ticked) or toggle **Half** first (saved: half damage, the status is unticked). Amount 0 applies the status only. **Done** ends it.
 

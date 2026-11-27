@@ -96,6 +96,12 @@ $("#turn").addEventListener("click", function (e) {
   var c = findC(S.turnId);
   if (!c) return;
   if (c.kind === "fx") {
+    if (a === "fxedit") {
+      fxEditOpen(c);
+      save();
+      renderAll();
+      return;
+    }
     if (a === "fxvis") c.vis = !c.vis;
     else if (a === "fxrm") rmComb(c);
     else if (a === "fxgo") {
@@ -437,6 +443,12 @@ $("#tbl").addEventListener("click", function (e) {
   var c = findC(row.dataset.id);
   if (!c) return;
   if (c.kind === "fx") {
+    if (act === "fxedit") {
+      fxEditOpen(c);
+      save();
+      renderAll();
+      return;
+    }
     if (act === "fxvis") c.vis = !c.vis;
     else if (act === "fxrm") rmComb(c);
     save();
@@ -1457,36 +1469,33 @@ dr.addEventListener("click", function (e) {
       else S.fxLib.push(t4);
       ui.msg = (o4 >= 0 ? "Updated" : "Saved") + " template \u201c" + t4.name + "\u201d.";
     }
+  } else if (act === "fxcancel") {
+    ui.fxEdit = null;
+    ui.fx = fxBlank();
+    ui.msg = "";
   } else if (act === "addfx") {
     var f = ui.fx,
       nm = f.name.trim(),
-      iv = f.init === "" ? NaN : Math.floor(+f.init);
+      iv = f.init === "" ? NaN : Math.floor(+f.init),
+      ec = ui.fxEdit ? findC(ui.fxEdit) : null;
     if (!nm) ui.msg = "Give the effect a name.";
     else if (isNaN(iv)) ui.msg = "Enter the initiative number it acts on.";
-    else {
-      S.list.push({
-        id: S.next++,
-        kind: "fx",
-        name: nm,
-        desc: f.desc.trim(),
-        init: iv,
-        vis: !!f.vis,
-        ac: 0,
-        hp: 0,
-        max: 0,
-        temp: 0,
-        conds: [],
-        cr: "",
-        spent: {},
-        dd: f.dd.trim(),
-        dt: f.dt,
-        sv: f.sv,
-        dc: f.dc === "" ? "" : Math.floor(+f.dc),
-        st: f.st,
-        dur: f.st ? f.dur : "",
-        from: fxNum(f.from) > 1 ? fxNum(f.from) : "",
-        last: fxNum(f.last) || "",
-      });
+    else if (ec) {
+      snap("edit " + ec.name);
+      var nf = fxFields(f);
+      if (nf.from !== ec.from || nf.last !== ec.last) delete ec.until; // timing changed: counted again from its next turn
+      Object.assign(ec, nf, { name: nm, init: iv });
+      ui.fxEdit = null;
+      ui.fx = Object.assign(fxBlank(), { vis: f.vis });
+      ui.msg = "Saved changes to " + nm + ".";
+    } else {
+      ui.fxEdit = null;
+      S.list.push(
+        Object.assign(
+          { id: S.next++, kind: "fx", name: nm, init: iv, ac: 0, hp: 0, max: 0, temp: 0, conds: [], cr: "", spent: {} },
+          fxFields(f),
+        ),
+      );
       ui.fx = Object.assign(fxBlank(), { vis: f.vis });
       ui.msg = "Added " + nm + " at initiative " + iv + (fxNum(f.from) > 1 ? ", from round " + fxNum(f.from) : "") + ".";
     }

@@ -20,7 +20,7 @@ function renderTurn() {
       (fxWhen(c) ? " \u00B7 " + esc(fxWhen(c)) : "") +
       '</span><span class="sp"></span><button data-act="fxvis">' +
       (c.vis ? "Visible to players" : "Hidden from players") +
-      '</button><button data-act="fxrm">Remove</button></div>' +
+      '</button><button data-act="fxedit">Edit</button><button data-act="fxrm">Remove</button></div>' +
       (c.desc ? '<p style="margin:6px 0 0">' + esc(c.desc) + "</p>" : "") +
       (fxHas(c) && !RO
         ? '<p style="margin:6px 0 0"><b>' +
@@ -594,7 +594,7 @@ function fxRow(c) {
     (c.desc ? '<div class="fx" style="margin-top:2px">' + esc(c.desc) + "</div>" : "") +
     '<div class="dsb" style="margin-top:4px"><button data-act="fxvis">' +
     (c.vis ? "Visible to players" : "Hidden from players") +
-    '</button><button data-act="fxrm">Remove</button></div></td></tr>'
+    '</button><button data-act="fxedit">Edit</button><button data-act="fxrm">Remove</button></div></td></tr>'
   );
 }
 function pcLvl(l) {

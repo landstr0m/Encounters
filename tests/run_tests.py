@@ -1851,6 +1851,27 @@ def prep_save_changes_and_clear_monsters(b):
 
 
 @test
+def effect_edit_from_board(b):
+    """FB4: an effect on the board can be edited like a monster (Edit opens the effect form filled in; Save changes)."""
+    a = App(b, 1024, 768)
+    a.pc("Hero")
+    a.click('[data-act="openadd"]'); a.e("S.tab='add';S.sub='effects';renderDrawer()")
+    a.pg.fill("#fxname", "Falling rocks"); a.pg.fill("#fxinit", "20"); a.pg.fill("#fxdd", "2d6")
+    a.click('#drawer [data-act="addfx"]')
+    fid = a.e("S.list.find(function(c){return c.kind==='fx'}).id")
+    a.click(f'#tbl tr[data-id="{fid}"] [data-act="fxedit"]')
+    eq((a.pg.input_value("#fxname"), a.pg.input_value("#fxinit"), a.pg.input_value("#fxdd")), ("Falling rocks", "20", "2d6"), "form filled from the effect")
+    check("Save changes" in a.pg.inner_text("#drawer"), "button says Save changes")
+    a.pg.fill("#fxname", "Rockslide"); a.pg.fill("#fxinit", "10"); a.pg.fill("#fxdd", "3d6")
+    a.click('#drawer [data-act="addfx"]')
+    fx = a.j("S.list.filter(function(c){return c.kind==='fx'})")
+    eq((len(fx), fx[0]["id"], fx[0]["name"], fx[0]["init"], fx[0]["dd"]), (1, fid, "Rockslide", 10, "3d6"), "the same effect is changed, not a second one added")
+    check("Add effect" in a.pg.inner_text("#drawer"), "form is back to adding")
+    a.click('[data-act="undo"]'); eq(a.e(f"findC({fid}).name"), "Falling rocks", "Undo restores the old effect")
+    eq(a.errors, [], "errors:")
+
+
+@test
 def encounter_generator_and_namer(b):
     """Data tab: themed random encounter inside the party's XP budget; adjective names for groups."""
     a = App(b, 1024, 768)

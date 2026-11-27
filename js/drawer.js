@@ -359,6 +359,47 @@ function fxNum(v) {
 function fxBlank() {
   return { name: "", init: "", desc: "", vis: true, dd: "", dt: "", sv: "", dc: "", st: "", dur: "", from: "", last: "" };
 }
+// FB4: open Add > Effects with an effect from the board filled in; Add effect becomes Save changes (ui.fxEdit).
+function fxEditOpen(c) {
+  var v = function (x) {
+    return x == null ? "" : String(x);
+  };
+  ui.fx = Object.assign(fxBlank(), {
+    name: c.name,
+    init: v(c.init),
+    desc: c.desc || "",
+    vis: !!c.vis,
+    dd: c.dd || "",
+    dt: c.dt || "",
+    sv: v(c.sv),
+    dc: v(c.dc),
+    st: c.st || "",
+    dur: c.dur || "",
+    from: v(c.from),
+    last: v(c.last),
+  });
+  ui.fxEdit = c.id;
+  ui.drawer = true;
+  ui.dmode = "add";
+  S.tab = "add";
+  S.sub = "effects";
+  ui.msg = "Editing \u201c" + c.name + "\u201d: change it, then Save changes.";
+}
+// The stored fields of an effect, read from the form (shared by Add effect and Save changes).
+function fxFields(f) {
+  return {
+    desc: f.desc.trim(),
+    vis: !!f.vis,
+    dd: f.dd.trim(),
+    dt: f.dt,
+    sv: f.sv,
+    dc: f.dc === "" ? "" : Math.floor(+f.dc),
+    st: f.st,
+    dur: f.st ? f.dur : "",
+    from: fxNum(f.from) > 1 ? fxNum(f.from) : "",
+    last: fxNum(f.last) || "",
+  };
+}
 function fxTplHTML() {
   var L = S.fxLib || [];
   return (
@@ -454,7 +495,11 @@ function fxPanelHTML() {
     ) +
     selHTML("fxdur", "fxdur", "Normal duration", FXDUR.slice(1), f.dur) +
     "</div>" +
-    '<div class="row"><button class="add" data-act="addfx" style="flex:1">Add effect</button><button data-act="fxsave" title="Keep this effect as a template for later">Save as template</button></div>' +
+    '<div class="row"><button class="add" data-act="addfx" style="flex:1">' +
+    (ui.fxEdit && findC(ui.fxEdit) ? "Save changes" : "Add effect") +
+    "</button>" +
+    (ui.fxEdit && findC(ui.fxEdit) ? '<button data-act="fxcancel">Cancel edit</button>' : "") +
+    '<button data-act="fxsave" title="Keep this effect as a template for later">Save as template</button></div>' +
     '<div class="msg">' +
     esc(ui.msg || "") +
     "</div>"
