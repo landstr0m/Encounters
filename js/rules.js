@@ -259,6 +259,11 @@ var SPELLS = [
     "Ready: holds an action for a stated trigger, used as a Reaction before the start of its next turn. A readied spell needs Concentration.",
   ],
   ["Total cover", "🚫", "Total cover: can’t be targeted directly by an attack or a spell."],
+  [
+    "Holding a spell",
+    "✋",
+    "Readied spell: cast now and held with Concentration until the trigger, then released as a Reaction. If Concentration ends first, the spell is lost (the slot stays spent).",
+  ],
   // more lasting spells (2024 rules)
   [
     "Mage Armor",
@@ -550,7 +555,7 @@ function nm(x) {
   return NAME[x] || x;
 }
 // General statuses that apply to any creature, listed above the spells
-var GEN = ["Dodging", "Disengaged", "Readied", "Distracted", "Half cover", "3/4 cover", "Total cover", "Burning"];
+var GEN = ["Dodging", "Disengaged", "Readied", "Holding a spell", "Distracted", "Half cover", "3/4 cover", "Total cover", "Burning"];
 var COMMON = SPELLS.slice(0, 16)
   .map(function (x) {
     return x[0];

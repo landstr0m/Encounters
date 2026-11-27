@@ -1702,6 +1702,7 @@ def remote_session_links(b):
     def view(link):
         t = App.__new__(App); t.ctx, t.errors = a.ctx, []
         t.pg = a.ctx.new_page(); t.pg.on("pageerror", lambda e: t.errors.append(str(e)))
+        t.pg.on("dialog", lambda d: d.accept())  # "are you sure?" on the player link
         t.pg.goto(link); t.pg.wait_for_function("window.STARTED === true && window.__e('NET.last') > 0", timeout=8000)
         return t
     t = view(a.e("sessLink(null)"))
@@ -1714,23 +1715,54 @@ def remote_session_links(b):
     a.e("S.list.forEach(function(c,i){c.init=10-i});save()"); a.click('[data-act="next"]'); t.pg.wait_for_timeout(500)
     check("Hero is up" in t.pg.inner_text("#big"), "turn follows live")
     p = view(a.e(f"sessLink(findC({hero}))"))
-    check("Hero" in p.pg.inner_text("#me") and not p.pg.query_selector('#me [data-f="dmg"]'), "player card shown, editing closed by default")
+    check("Hero" in p.pg.inner_text("#me") and not p.pg.query_selector('#me [data-f="go"]'), "player card shown, editing closed by default")
     a.e("ui.undo={label:'keep',s:'x'}")
     p.e("NET.send({t:'req',p:ME.p,k:ME.k,f:'dmg',v:5})"); a.pg.wait_for_timeout(300)
     eq(a.c(hero)["hp"], 20, "request ignored while the toggle is off")
     a.e("S.sess.edit.hp=true;S.sess.edit.st=true;save()"); p.pg.wait_for_timeout(500)
-    p.pg.fill('#me [data-in="amt"]', "5"); p.pg.click('#me [data-f="dmg"]'); a.pg.wait_for_timeout(400)
+    # HP by wheels (amount + what to do), as on the DM's pad
+    def spin(wid, k):
+        p.pg.wait_for_timeout(300)
+        p.e(f"(function(){{var w=document.getElementById('{wid}');w.scrollTop={k}*IH;w.dispatchEvent(new Event('scroll'))}})()")
+        p.pg.wait_for_timeout(250)
+    spin("mewheel", 5); spin("memode", 0)
+    eq(p.pg.inner_text('#me [data-f="go"]'), "Apply: 5 damage", "wheels set amount and action")
+    p.pg.click('#me [data-f="go"]'); a.pg.wait_for_timeout(400)
     eq(a.c(hero)["hp"], 15, "player damage applied on the DM screen")
     eq(a.e("ui.undo.label"), "keep", "player edits leave the DM's Undo alone")
-    p.pg.fill('#me [data-in="amt"]', "7"); p.pg.click('#me [data-f="temp"]'); a.pg.wait_for_timeout(400)
-    eq(a.c(hero)["temp"], 7, "player sets temp HP from the link")
-    p.pg.fill('#me [data-in="amt"]', "0"); p.pg.click('#me [data-f="temp"]'); a.pg.wait_for_timeout(400)
+    p.pg.wait_for_timeout(1600); spin("mewheel", 7); spin("memode", 3)
+    p.pg.click('#me [data-f="go"]'); a.pg.wait_for_timeout(400)
+    eq(a.c(hero)["temp"], 7, "player sets temp HP from the wheel")
+    p.e("ui.meAmt=0;ui.meMode='temp';ui.meSpin=0;renderMe()"); p.pg.click('#me [data-f="go"]'); a.pg.wait_for_timeout(400)
     eq(a.c(hero)["temp"], 0, "and clears them with 0")
     p.pg.wait_for_timeout(400); check("15" in p.pg.inner_text("#me .meh"), "player sees the new HP")
     p.e("NET.send({t:'req',p:ME.p,k:'wrong',f:'dmg',v:5})"); p.e("NET.send({t:'req',p:ME.p,k:ME.k,f:'ac',v:30})"); a.pg.wait_for_timeout(300)
     eq((a.c(hero)["hp"], a.c(hero)["ac"]), (15, 15), "wrong key and closed fields are ignored")
+    # statuses: only voluntary ones; never Concentrating or a condition imposed by others
+    eq(p.j("[].map.call(document.querySelectorAll('#me [data-f=\"cond\"]'),function(b){return b.dataset.v})"),
+       ["Prone", "Half cover", "3/4 cover", "Total cover", "Raging", "Invisible", "Dodging", "Readied", "Holding a spell"], "player status buttons")
+    p.e("NET.send({t:'req',p:ME.p,k:ME.k,f:'cond',v:'Stunned'})"); p.e("NET.send({t:'req',p:ME.p,k:ME.k,f:'cond',v:'Concentrating'})"); a.pg.wait_for_timeout(300)
+    check("Stunned" not in a.c(hero)["conds"] and "Concentrating" not in a.c(hero)["conds"], "other statuses and concentration cannot be added")
     p.pg.click('#me [data-f="cond"][data-v="Prone"]'); a.pg.wait_for_timeout(400)
     check("Prone" in a.c(hero)["conds"], "player condition applied")
+    p.pg.wait_for_timeout(300); p.pg.click('#me [data-r="Prone"]')
+    check("Prone." in p.pg.inner_text("#me .merule"), "tap a status to read its rule")
+    # concentration: a held spell ends the old concentration and its effects (after a confirm), and starts a new one
+    gob = a.e("S.list.find(function(c){return c.kind==='mon'}).id")
+    a.e(f"findC({hero}).conds.push('Concentrating');findC({gob}).conds.push('Blessed');findC({gob}).cc={{Blessed:{hero}}};save()")
+    p.pg.wait_for_timeout(500); p.pg.click('#me [data-f="cond"][data-v="Holding a spell"]'); a.pg.wait_for_timeout(400)
+    eq(("Holding a spell" in a.c(hero)["conds"], "Concentrating" in a.c(hero)["conds"], "Blessed" in a.c(gob)["conds"]), (True, True, False),
+       "holding a spell: old concentration and its Bless end, new concentration starts")
+    p.pg.wait_for_timeout(400); p.pg.click('#me [data-f="conc"]'); a.pg.wait_for_timeout(400)
+    check("Concentrating" not in a.c(hero)["conds"] and "Holding a spell" not in a.c(hero)["conds"], "End concentration also drops the held spell")
+    # death saves while down
+    a.e(f"findC({hero}).hp=0;save()"); p.pg.wait_for_timeout(500)
+    check(p.pg.query_selector("#me .medeath"), "death saves shown when down")
+    p.pg.click('#me [data-f="ds"][data-v="dsS"]'); a.pg.wait_for_timeout(400)
+    p.pg.wait_for_timeout(300); p.pg.click('#me [data-f="ds"][data-v="ds1"]'); a.pg.wait_for_timeout(400)
+    eq((a.c(hero)["ds"]["s"], a.c(hero)["ds"]["f"]), (1, 2), "Success and Nat 1 recorded")
+    p.pg.wait_for_timeout(300); p.pg.click('#me [data-f="ds"][data-v="ds20"]'); a.pg.wait_for_timeout(400)
+    eq(a.c(hero)["hp"], 1, "Nat 20: back on 1 HP")
     a.pg.click('[data-act="openadd"]'); a.e("S.tab='data';S.dsec='sess';renderDrawer()")
     check(a.pg.query_selector('[data-act="sesstog"][data-k="hp"]') and "view=player" in a.pg.inner_text("#drawer"), "Data tab shows toggles and links")
     for _ in range(2):  # bug D1: a tap on the box itself must change it

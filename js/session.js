@@ -180,6 +180,22 @@ function sessStop() {
   NET.close = NET.send = null;
   NET.st = "off";
 }
+// Statuses a player may switch on their own link: only what a character enters or leaves by choice (Andrew, 27 Nov).
+var PVOL = ["Prone", "Half cover", "3/4 cover", "Total cover", "Raging", "Invisible", "Dodging", "Readied", "Holding a spell"];
+var MEMODE = [
+  ["dmg", "Damage"],
+  ["heal", "Heal"],
+  ["hp", "Set HP"],
+  ["temp", "Temp HP"],
+];
+// End a player's concentration and everything linked to it (a held spell is lost with it); returns the ended effects.
+function meConcEnd(c) {
+  var i = c.conds.indexOf("Concentrating");
+  if (i >= 0) c.conds.splice(i, 1);
+  var h = c.conds.indexOf("Holding a spell");
+  if (h >= 0) c.conds.splice(h, 1);
+  return ccEnd(c) || [];
+}
 // A player link asked for a change (HP, AC, initiative, condition): check the key and the DM's toggles, then apply it without an undo step.
 function netReq(m) {
   var Z = S.sess;
@@ -220,17 +236,43 @@ function netReq(m) {
   } else if (f === "init" && E.init && v >= -4 && v <= 49) {
     c.init = v;
     msg = "set initiative to " + v;
-  } else if (f === "cond" && E.st && CONDS.indexOf(m.v) >= 0) {
-    var i = c.conds.indexOf(m.v);
+  } else if (f === "cond" && E.st && PVOL.indexOf(m.v) >= 0) {
+    // only statuses a character takes or drops by choice; Concentrating is never added here (it is linked to other effects)
+    var x = m.v,
+      i = c.conds.indexOf(x),
+      cc = c.conds.indexOf("Concentrating") >= 0;
     if (i >= 0) {
       c.conds.splice(i, 1);
       incSync(c, false);
-      msg = "removed " + nm(m.v);
-    } else if (!condBlocked(c, m.v)) {
-      c.conds.push(m.v);
+      msg = "removed " + nm(x);
+    } else if (x === "Holding a spell" && c.conds.indexOf("Raging") >= 0) {
+      msg = ""; // no spellcasting or concentration while raging
+    } else if (!condBlocked(c, x)) {
+      var ends = (x === "Raging" || x === "Holding a spell") && cc,
+        gone = ends ? meConcEnd(c) : [];
+      EXCL.forEach(function (g) {
+        if (g.indexOf(x) >= 0)
+          g.forEach(function (y) {
+            var k = c.conds.indexOf(y);
+            if (y !== x && y !== "Concentrating" && k >= 0) c.conds.splice(k, 1);
+          });
+      });
+      c.conds.push(x);
+      if (x === "Holding a spell") c.conds.push("Concentrating");
       incSync(c, true);
-      msg = "added " + nm(m.v);
+      msg = "added " + nm(x) + (ends ? " (concentration ended" + (gone.length ? ": " + gone.join(", ") : "") + ")" : "");
     }
+  } else if (f === "conc" && E.st && m.v === "end" && c.conds.indexOf("Concentrating") >= 0) {
+    var g2 = meConcEnd(c);
+    msg = "ended concentration" + (g2.length ? ": " + g2.join(", ") : "");
+  } else if (f === "ds" && E.hp && c.hp <= 0 && !isPcDead(c) && ["dsS", "dsF", "ds20", "ds1"].indexOf(m.v) >= 0) {
+    dsAct(c, m.v, null);
+    msg = {
+      dsS: "death save: success",
+      dsF: "death save: fail",
+      ds20: "death save: natural 20 (1 HP)",
+      ds1: "death save: natural 1 (two fails)",
+    }[m.v];
   }
   if (!msg) return;
   logAdd("<b>" + esc(c.name) + "</b> (player) " + esc(msg));
@@ -381,6 +423,23 @@ function meC() {
       })
     : null;
 }
+// The rule text behind a status on the player card: the condition, the spell, or the tracker's own one-line reminder.
+function meRuleText(x) {
+  var r = REF && !REF.loading && REF.conditions && REF.conditions[x];
+  if (r) return r;
+  var sp = typeof spRef === "function" ? spRef(nm(x)) : null;
+  return (sp && sp.tx) || FX[x] || "";
+}
+function meApplyLabel() {
+  var a = ui.meAmt || 0;
+  return { dmg: "Apply: " + a + " damage", heal: "Apply: heal " + a, hp: "Apply: set HP to " + a, temp: "Apply: temp HP " + a }[
+    ui.meMode || "dmg"
+  ];
+}
+function meSend(f, v) {
+  if (!NET.send) return;
+  NET.send({ t: "req", p: ME.p, k: ME.k, f: f, v: v });
+}
 function renderMe() {
   var el = $("#me");
   if (!el) {
@@ -389,24 +448,96 @@ function renderMe() {
     el.className = "me";
     $("#big").insertAdjacentElement("afterend", el);
     el.addEventListener("click", function (e) {
+      var w = e.target.closest(".wi");
+      if (w && w.parentNode && (w.parentNode.id === "mewheel" || w.parentNode.id === "memode")) {
+        var mi = $("#meamtin");
+        if (w.parentNode.id === "mewheel" && +w.dataset.n === (ui.meAmt || 0) && mi) {
+          // tap the number in the middle to type one (as on the DM's pad)
+          mi.parentNode.classList.add("typing");
+          mi.focus();
+          mi.select();
+          return;
+        }
+        w.parentNode.scrollTo({ top: +w.dataset.n * IH, behavior: "smooth" });
+        return;
+      }
+      var r = e.target.closest("[data-r]");
+      if (r) {
+        ui.meRule = ui.meRule === r.dataset.r ? null : r.dataset.r;
+        ui.meSpin = 0;
+        refLoad();
+        renderMe(true);
+        return;
+      }
       var b = e.target.closest("[data-f]");
       if (!b || !NET.send) return;
       var f = b.dataset.f,
-        v = f === "cond" ? b.dataset.v : (el.querySelector('[data-in="' + b.dataset.i + '"]') || {}).value;
-      if (f !== "cond" && (v === "" || v == null || isNaN(+v))) return;
-      NET.send({ t: "req", p: ME.p, k: ME.k, f: f, v: f === "cond" ? v : +v });
+        c = meC();
+      if (!c) return;
+      if (f === "go") {
+        meSend(ui.meMode || "dmg", ui.meAmt || 0);
+        ui.meAmt = 0;
+      } else if (f === "cond") {
+        var x = b.dataset.v,
+          on = c.conds.indexOf(x) >= 0;
+        if (!on && (x === "Raging" || x === "Holding a spell") && c.conds.indexOf("Concentrating") >= 0) {
+          if (!confirm(nm(x) + " ends your concentration on your current spell, and its effects end too. Are you sure?")) return;
+        }
+        meSend("cond", x);
+      } else if (f === "conc") {
+        if (!confirm("End your concentration? Effects you are keeping up end too.")) return;
+        meSend("conc", "end");
+      } else if (f === "ds") meSend("ds", b.dataset.v);
+      else {
+        var v = (el.querySelector('[data-in="' + b.dataset.i + '"]') || {}).value;
+        if (v === "" || v == null || isNaN(+v)) return;
+        meSend(f, +v);
+      }
       b.disabled = true;
-      if (f === "dmg" || f === "heal" || f === "temp") ui.meAmt = "";
-      renderMe();
+      ui.meSpin = 0;
+      renderMe(true);
+    });
+    el.addEventListener("focusout", function (e) {
+      if (e.target.id === "meamtin") e.target.parentNode.classList.remove("typing");
     });
     el.addEventListener("input", function (e) {
-      if (e.target.dataset.in === "amt") ui.meAmt = e.target.value;
+      if (e.target.id !== "meamtin") return;
+      var d = e.target.value.replace(/\D/g, "").slice(0, 3);
+      e.target.value = d;
+      ui.meAmt = d === "" ? 0 : +d;
+      var w = $("#mewheel");
+      if (w) {
+        ui.meIgnore = Date.now() + 250;
+        w.scrollTop = Math.min(ui.meAmt, WMAX) * IH;
+      }
+      var go = el.querySelector('[data-f="go"]');
+      if (go) go.textContent = meApplyLabel();
     });
+    // wheels: the amount (0-200) and what to do with it; a redraw waits while a wheel spins
+    el.addEventListener(
+      "scroll",
+      function (e) {
+        var t = e.target;
+        if (!t || (t.id !== "mewheel" && t.id !== "memode")) return;
+        if (Date.now() < (ui.meIgnore || 0)) return;
+        ui.meSpin = Date.now() + 1500;
+        wheelSettle(t);
+        var k = Math.round(t.scrollTop / IH);
+        if (t.id === "mewheel") {
+          ui.meAmt = Math.max(0, Math.min(WMAX, k));
+          var inp = $("#meamtin");
+          if (inp && document.activeElement !== inp) inp.value = ui.meAmt;
+        } else ui.meMode = MEMODE[Math.max(0, Math.min(MEMODE.length - 1, k))][0];
+        var go = el.querySelector('[data-f="go"]');
+        if (go) go.textContent = meApplyLabel();
+      },
+      true,
+    );
   }
   var age = Date.now() - NET.last,
     nb = "";
   if (NET.st === "nocfg") nb = "This link is not set up yet (session.json is empty).";
-  else if (!NET.last) nb = NET.st === "err" ? "Cannot connect. Check your internet connection." : "Waiting for the DM\u2019s screen…";
+  else if (!NET.last) nb = NET.st === "err" ? "Cannot connect. Check your internet connection." : "Waiting for the DM’s screen…";
   else if (age > 60000) nb = "No signal from the DM for a while. This may be out of date.";
   var h = nb ? '<div class="netb">' + esc(nb) + "</div>" : "";
   var c = meC(),
@@ -414,10 +545,17 @@ function renderMe() {
   if (ME && ME.p && NET.last && !c) h += '<div class="mec muted">Your character is not in this encounter yet.</div>';
   if (c) {
     var ae = document.activeElement;
-    if (ae && el.contains(ae) && ae.tagName === "INPUT" && !nb) {
-      return;
-    }
-    var any = E.hp || E.ac || E.init || E.st;
+    if (ae && el.contains(ae) && ae.tagName === "INPUT" && !nb) return;
+    if (Date.now() < (ui.meSpin || 0)) return; // a wheel is spinning: redraw after it settles
+    if (ui.meAmt == null || isNaN(+ui.meAmt)) ui.meAmt = 0;
+    var any = E.hp || E.ac || E.init || E.st,
+      down = c.hp <= 0 && !isPcDead(c),
+      ds = c.ds || { s: 0, f: 0 },
+      dots = function (k, n) {
+        var o = "";
+        for (var i = 0; i < 3; i++) o += '<span class="dot ' + k + (i < n ? " on" : "") + '"></span>';
+        return o;
+      };
     h +=
       '<div class="mec"><div class="meh"><b>' +
       esc(c.name) +
@@ -429,13 +567,58 @@ function renderMe() {
       "</span><span>AC <b>" +
       c.ac +
       "</b></span><span>Init <b>" +
-      (c.init == null ? "\u2014" : c.init) +
+      (c.init == null ? "—" : c.init) +
       "</b></span></div>" +
+      // every status on the character, tap for its rule; concentration can be ended here, never started
+      (c.conds.length
+        ? '<div class="mest mechips">' +
+          c.conds
+            .map(function (x) {
+              return (
+                '<button class="chip' +
+                (ui.meRule === x ? " on" : "") +
+                '" data-r="' +
+                esc(x) +
+                '" title="Tap for the rule">' +
+                esc(nm(x)) +
+                "</button>"
+              );
+            })
+            .join("") +
+          (E.st && c.conds.indexOf("Concentrating") >= 0 ? '<button class="danger" data-f="conc">End concentration</button>' : "") +
+          "</div>" +
+          (ui.meRule && c.conds.indexOf(ui.meRule) >= 0
+            ? '<div class="merule"><b>' +
+              esc(nm(ui.meRule)) +
+              ".</b> " +
+              esc(meRuleText(ui.meRule))
+                .replace(/\n ?\* /g, "<br>• ")
+                .replace(/\n/g, "<br>") +
+              "</div>"
+            : "")
+        : "") +
+      (down && E.hp
+        ? '<div class="ds medeath"><div class="dsl"><span class="dl">Saves</span>' +
+          dots("s", ds.s) +
+          '<span class="dl">Fails</span>' +
+          dots("f", ds.f) +
+          (ds.s >= 3 ? '<span class="stb">Stable</span>' : "") +
+          '</div><div class="dsb"><button data-f="ds" data-v="dsS">Success</button><button data-f="ds" data-v="dsF">Fail</button><button data-f="ds" data-v="ds20">Nat 20</button><button data-f="ds" data-v="ds1">Nat 1</button></div></div>'
+        : "") +
       (any ? "" : '<div class="muted">The DM has not opened editing.</div>') +
       (E.hp
-        ? '<div class="mer"><input data-in="amt" type="number" inputmode="numeric" min="0" max="999" placeholder="Amount" value="' +
-          esc(ui.meAmt || "") +
-          '" aria-label="Amount"><button data-f="dmg" data-i="amt">Damage</button><button data-f="heal" data-i="amt">Heal</button><button data-f="hp" data-i="amt">Set HP</button><button data-f="temp" data-i="amt" title="Temp HP don\u2019t stack: keep the higher number; 0 clears them">Temp HP</button></div>'
+        ? '<div class="mewh"><div class="wheelbox"><div class="wheel" id="mewheel" aria-label="Amount wheel">' +
+          WHEEL +
+          '</div><div class="wband"></div><div class="wfade t"></div><div class="wfade b"></div><input class="amtin" id="meamtin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="' +
+          (ui.meAmt || 0) +
+          '" aria-label="Amount"></div><div class="wheelbox tbox"><div class="wheel twh" id="memode" aria-label="Damage, heal, set HP or temp HP"><div class="sp"></div>' +
+          MEMODE.map(function (o, i) {
+            return '<div class="wi" data-n="' + i + '">' + o[1] + "</div>";
+          }).join("") +
+          '<div class="sp"></div></div><div class="wband"></div><div class="wfade t"></div><div class="wfade b"></div></div></div>' +
+          '<div class="mer"><button class="add" data-f="go">' +
+          meApplyLabel() +
+          "</button></div>"
         : "") +
       (E.ac || E.init
         ? '<div class="mer">' +
@@ -449,27 +632,40 @@ function renderMe() {
         : "") +
       (E.st
         ? '<div class="mer mest">' +
-          CONDS.filter(function (x) {
-            return x !== "Concentrating" && x !== "Incapacitated";
-          })
-            .map(function (x) {
-              return (
-                '<button class="' +
-                (c.conds.indexOf(x) >= 0 ? "on" : "") +
-                '" data-f="cond" data-v="' +
-                esc(x) +
-                '">' +
-                esc(nm(x)) +
-                "</button>"
-              );
-            })
-            .join("") +
+          PVOL.map(function (x) {
+            return (
+              '<button class="' +
+              (c.conds.indexOf(x) >= 0 ? "on" : "") +
+              '" data-f="cond" data-v="' +
+              esc(x) +
+              '">' +
+              esc(nm(x)) +
+              "</button>"
+            );
+          }).join("") +
           "</div>"
         : "") +
       "</div>";
   }
   el.innerHTML = h;
   el.hidden = !h;
+  var mw = $("#mewheel"),
+    mm = $("#memode");
+  ui.meIgnore = Date.now() + 250;
+  if (mw) {
+    wheelFit(mw);
+    mw.scrollTop = Math.min(ui.meAmt || 0, WMAX) * IH;
+  }
+  if (mm) {
+    wheelFit(mm);
+    mm.scrollTop =
+      Math.max(
+        0,
+        MEMODE.findIndex(function (o) {
+          return o[0] === (ui.meMode || "dmg");
+        }),
+      ) * IH;
+  }
 }
 if (NETV) {
   ui.present = true;

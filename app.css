@@ -3058,6 +3058,42 @@ button {
   font-weight: 700;
   flex: 1 1 auto;
 }
+.mewh {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.mewh .wheelbox {
+  flex: 1;
+  position: relative;
+}
+.mewh .tbox {
+  flex: 1.5;
+}
+.mechips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.merule {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+.medeath {
+  margin-top: 8px;
+}
+.medeath .dsb {
+  display: flex;
+  gap: 6px;
+}
+.medeath .dsb button {
+  flex: 1;
+  min-height: 44px;
+}
 .mest button {
   flex: 0 1 auto;
   font-weight: 600;
