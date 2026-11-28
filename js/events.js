@@ -1140,6 +1140,10 @@ dr.addEventListener("click", function (e) {
   // Inputs are handled by the change / input listeners below. Redrawing here would replace the box before its change event
   // reaches the drawer, so the tap was lost (bug D1). expmon is the one input still handled on click.
   if (b.tagName === "INPUT" && act !== "expmon") return;
+  if (act === "tip") {
+    tipShow(b.dataset.k);
+    return;
+  }
   if (act === "dsv") {
     ui.dsv = +b.dataset.n;
     renderDrawer();
@@ -1970,6 +1974,43 @@ document.addEventListener(
   function (e) {
     var t = e.target;
     if (t && t.tagName === "IMG" && t.classList.contains("thumb")) t.remove();
+  },
+  true,
+);
+
+// Info window for a TIPS entry: one small box with a title, the text and an × button; Escape or a tap elsewhere closes it.
+// Lives outside the drawer so a drawer redraw cannot remove it.
+function tipShow(k) {
+  var t = TIPS[k];
+  var box = $("#tip");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "tip";
+    box.className = "tip";
+    box.setAttribute("role", "dialog");
+    box.addEventListener("click", function (e) {
+      if (e.target.closest(".x")) tipHide();
+    });
+    document.body.appendChild(box);
+  }
+  box.innerHTML =
+    '<div class="tiph"><b>' + esc(t[0]) + '</b><button type="button" class="x" aria-label="Close">×</button></div><p>' + esc(t[1]) + "</p>";
+  box.setAttribute("aria-label", t[0]);
+  box.hidden = false;
+  box.querySelector(".x").focus();
+}
+// Closes the info window if it is open.
+function tipHide() {
+  var box = $("#tip");
+  if (box) box.hidden = true;
+}
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape") tipHide();
+});
+document.addEventListener(
+  "click",
+  function (e) {
+    if (!e.target.closest("#tip") && !e.target.closest("[data-act='tip']")) tipHide();
   },
   true,
 );

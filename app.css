@@ -567,12 +567,6 @@ button.danger.armed {
   .exr {
     margin: 2px 0 6px;
   }
-  .addnm {
-    flex-wrap: wrap;
-  }
-  .addnm input[type="text"] {
-    flex: 1 1 200px;
-  }
   .lib .meta {
     font-size: 0.78rem;
   }
@@ -2641,6 +2635,72 @@ td.empty p {
   height: 24px;
   min-height: 0;
   accent-color: var(--accent);
+}
+/* Option with its info button (tipBtn): label and "i" stay together on one line */
+.opt {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.opt label {
+  white-space: nowrap;
+}
+.addnm {
+  flex-wrap: wrap;
+  column-gap: 14px;
+}
+.addnm .opt.grow {
+  flex: 1 1 180px;
+}
+.opt.grow input {
+  flex: 1;
+  min-width: 0;
+}
+.tipb {
+  min-width: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+/* the visible "i": a small ring, the button around it keeps the 44px tap height */
+.tipi {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font-family: var(--display);
+  font-size: 0.85rem;
+  line-height: 1;
+}
+/* Info window (tipShow): small box near the top, × closes */
+.tip {
+  position: fixed;
+  z-index: 60;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(360px, calc(100vw - 24px));
+  padding: 8px 6px 12px 14px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+}
+.tip[hidden] {
+  display: none;
+}
+.tiph {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.tip p {
+  margin: 4px 8px 0 0;
+  line-height: 1.4;
 }
 .lib .meta {
   font-size: 0.82rem;

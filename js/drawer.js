@@ -643,14 +643,21 @@ function addTopHTML() {
           ["avg", "Average"],
         ]) +
         "</div>" +
-        // FB1 / FB2: the namer switch where monsters are added, and an optional own name for the next group
-        '<div class="lib addnm"><label><input type="checkbox" data-act="genchk" data-k="namer"' +
+        // FB1 / FB2: the namer switch where monsters are added, and an optional own name for the next group.
+        // Short labels; the long explanation is behind an info button (tipBtn), kept outside the label so it never ticks the box.
+        '<div class="lib addnm"><span class="opt"><label><input type="checkbox" data-act="genchk" data-k="namer"' +
         (S.namer ? " checked" : "") +
-        '><span>Adjective names (Mean Ogre, Smelly Ogre)</span></label><label><input type="checkbox" data-act="genchk" data-k="quirk"' +
+        "><span>Adjective names</span></label>" +
+        tipBtn("namer") +
+        '</span><span class="opt"><label><input type="checkbox" data-act="genchk" data-k="quirk"' +
         (S.quirk ? " checked" : "") +
-        '><span>Morale, tactic and quirk line (DM only)</span></label><input id="asname" type="text" maxlength="40" placeholder="Name as (optional, e.g. Lizardfolk)" value="' +
+        "><span>Morale &amp; tactics</span></label>" +
+        tipBtn("quirk") +
+        '</span><span class="opt grow"><input id="asname" type="text" maxlength="40" placeholder="Group name" value="' +
         esc(ui.asName || "") +
-        '" aria-label="Name the next monsters you add"></div>' +
+        '" aria-label="Group name for the next monsters you add">' +
+        tipBtn("asname") +
+        "</span></div>" +
         '<input class="search" id="search" type="search" placeholder="Search monsters" value="' +
         esc(ui.q) +
         '" aria-label="Search monsters">' +
@@ -658,6 +665,28 @@ function addTopHTML() {
       : S.sub === "party"
         ? partyTopHTML()
         : "")
+  );
+}
+// Long explanations behind an info button (tipBtn), so toggles and buttons keep short names. Key → [title, text].
+var TIPS = {
+  namer: ["Adjective names", "Several of one monster get adjective names (Mean Ogre, Smelly Ogre) instead of Ogre 1, Ogre 2."],
+  quirk: [
+    "Morale & tactics",
+    "Each new monster gets a morale, tactic and quirk line. Shown on its turn card for you only, never on the table view. Change it in ✎ Edit.",
+  ],
+  asname: [
+    "Group name",
+    "Optional. The next group you add uses this name (Scouts added as Lizardfolk become Bold Lizardfolk, Scarred Lizardfolk). Clears after one group.",
+  ],
+};
+// Small "i" button that opens the TIPS[k] info window (tipShow() in js/events.js).
+function tipBtn(k) {
+  return (
+    '<button type="button" class="ib tipb" data-act="tip" data-k="' +
+    k +
+    '" aria-label="About ' +
+    esc(TIPS[k][0]) +
+    '"><span class="tipi">i</span></button>'
   );
 }
 // Top of Add > Party: Update from Kanka / D&D Beyond, group filter chips, tick-whole-group, search.

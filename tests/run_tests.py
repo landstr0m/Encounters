@@ -2063,6 +2063,22 @@ def namer_and_own_name_where_monsters_are_added(b):
     eq(a.errors, [], "errors:")
 
 
+
+@test
+def info_buttons_open_and_close(b):
+    """Short option names in Add > Monsters; the "i" button opens a small info window, × / Escape close it, the box stays unticked."""
+    a = App(b, 390, 844)
+    a.click('[data-act="openadd"]'); a.e("S.sub='monsters';S.namer=false;renderDrawer()")
+    lab = a.e("$('#drawer input[data-k=namer]').closest('label').textContent")
+    eq(lab, "Adjective names", "short label")
+    a.click('#drawer [data-act="tip"][data-k="namer"]')
+    eq(a.e("!$('#tip').hidden"), True, "info window open")
+    check("Mean Ogre" in a.e("$('#tip').textContent"), "info text shown")
+    eq(a.e("!!S.namer"), False, "the info button does not tick the box")
+    a.click("#tip .x"); eq(a.e("$('#tip').hidden"), True, "× closes it")
+    a.click('#drawer [data-act="tip"][data-k="asname"]'); a.pg.keyboard.press("Escape"); eq(a.e("$('#tip').hidden"), True, "Escape closes it")
+    eq(a.errors, [], "errors:")
+
 @test
 def prep_save_changes_and_clear_monsters(b):
     """FB3 / FB5: clear monsters but keep the party; save, load, edit and save changes back; save and clear in one tap."""

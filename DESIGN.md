@@ -43,6 +43,10 @@ Written 14 Nov 2026 after a code review. Each point says what was chosen, why, a
 **C. The Discord webhook link is not in the backup file.** Anyone with that link can post to the channel, and it takes a minute to paste again on a new device. Export leaves it out; Import never takes one from a file (older backups still contain it) and keeps the device's own.
 - *Still in the backup, on purpose for now:* the Google API key and file links of linked files (when *your files* are ticked). The key only works for the Drive API from this website if restricted as the README says; *Decided by Andrew, 14 Nov:* they stay in the backup. The key is restricted to localhost and this site and to the Drive API, and the Drive file has its own sharing limits, so the key alone opens little.
 
+## Labels and info buttons (28 Nov 2026, Andrew)
+
+Toggles, buttons and field placeholders get short, plain names that make sense to someone new to the app. A long description goes behind a small **i** button (`tipBtn(k)`, text in `TIPS` in `js/drawer.js`) that opens a small info window with a × (`tipShow()` in `js/events.js`; Escape or a tap elsewhere also closes it). Keep the i button outside the `<label>` so tapping it never ticks the box. First used in Add → Monsters (Adjective names, Morale & tactics, Group name); other long labels move over as they are touched.
+
 ## Kept on purpose
 
 - **Global state and HTML built from strings.** Frameworks (React, Vue) solve problems of large teams and very dynamic pages. Here a render function per area is easy to read and has no dependencies. The discipline it needs: every piece of outside text goes through `esc()` (names from Kanka, D&D Beyond and player links are outside text).
