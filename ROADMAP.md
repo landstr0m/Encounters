@@ -18,6 +18,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · 💡 idea. Last reviewed
 5. 💡 **Dungeon Master's Vault import:** long term; the only player using it (Mortimer) has not sent a detailed sheet (27 Nov).
 6. 📋 Saved target lists for effects; local monster images (storage options listed under Data and edition).
 7. ✅ **Publish only after tests pass** (14 Nov): Pages source switched to GitHub Actions by Andrew; `tests` and `publish` confirmed green. Workflow files are checked before a push (`tools/check_workflows.py`).
+8. 📋 **Code health, after table test 2 and before v1.0:** `BUGS.md` T14 (flaky session test) and R12 (split the `events.js` handlers), then the items under "Code health" below.
 
 Decided 14 Nov (`DESIGN.md` A to C): publish after tests; stay with `localStorage` until size is a problem (plan in Stage 3); the Discord webhook link is left out of the backup file (done).
 
@@ -51,6 +52,21 @@ Decided 14 Nov (`DESIGN.md` A to C): publish after tests; stay with `localStorag
 2. ✅ **Data tab redesign** (14 Nov): four sections, one on screen at a time: *Encounters* (generator, prepared encounters), *Session* (last combat, treasure, table view and player links, combat log), *Sources* (Kanka / D&D Beyond, monster files, what is loaded), *Backup* (export / import). Earlier clean-up (6 Nov: one backup file incl. monster files, effect templates, Rules tab renamed Spells & Conditions): group into *Backup* (export / import), *Session* (combat log, table window, prepared encounters) and *Sources* (monster files, spells, Kanka / D&D Beyond), with one line of help each.
 3. 📋 **v1.0 checklist** (below).
 4. Then pick from Stage 2: character library groups, compact stat block (effects "after N rounds" and the 2014/2024 switch are done).
+
+## Code health: easier to read and change without missing links (28 Nov 2026)
+
+Goal: Claude (or anyone) finds every use of a name, field or button on the first pass before changing it, so a rename or removal cannot silently break a screen.
+
+- ✅ **Code index** (`tools/code_index.py`): `where NAME` (definition, its comment, every whole-word use including tests), `fields S|ui` (every state field and its files), `check` (unused names, orphaned `data-act` buttons, unused CSS). Runs in the Tests workflow, so dead code stops publishing.
+- ✅ **ESLint** (`eslint.config.mjs`, dead or wrong code inside functions only: unused locals, unreachable code, duplicate keys, empty blocks without a comment). In the Tests workflow.
+- ✅ **Search rules** in `CLAUDE.md` ("Reading and changing the code"): `grep -nw` or `code_index.py where`, never awk `\b` or line-range filters.
+- 📋 **R12: split the `events.js` click handlers** into one small named function per action in a table per area (`BUGS.md`). After it: ESLint `no-redeclare` on.
+- 📋 **T14: flaky `remote_session_links`** (`BUGS.md`), and the same treatment for the rest of the suite: replace fixed sleeps (`wait_for_timeout`, 89 in all) with waits for the expected state, so tests are both faster and steadier.
+- 📋 **State field reference:** one commented list of every `S` field (44) and `ui` field (90) where they are set up in `js/state.js`: what it holds, saved or screen-only, sent to other devices or not. `code_index.py check` then reports a field that is used but not listed. Today the meaning of most fields is only in the code that uses them.
+- 📋 **Data shapes:** one comment block each for a combatant (`c`), a stat block (`m`), a library character (`l`) and a parsed action (`p`): every field and its meaning (`c.ue`, `c.mu`, `c.lc` ...), next to `fixIds()` / `cleanMon()` which already force those shapes. Needed before the scene layer and the session file add more fields.
+- 📋 **Names built from strings:** where code assembles a class or `data-act` name (`"s-" + state`, `selHTML("fmax", ...)`), a comment lists the full names it can produce, so a plain search finds them too.
+- 📋 **Session file schema first** (already planned under "Scene layer"): a written, versioned schema with a test, before the second app or MCP server reads the same data.
+- Order: R12 and T14 first (they unblock the lint rule and steady the tests), then the field reference and data shapes, before the scene layer starts. No behaviour changes in any of these; full tests after each step.
 
 ## Stage 1: table-ready tracker (alpha → v1.0)
 
@@ -86,6 +102,7 @@ Decided 14 Nov (`DESIGN.md` A to C): publish after tests; stay with `localStorag
 
 ### Before v1.0 (checklist)
 - [x] Live table test on the iPad; log findings in BUGS.md (12 Nov)
+- [ ] Code health: BUGS.md T14 (flaky session test, 30 passing runs in a row) and R12 (events.js handlers split) fixed, after table test 2
 
 ## Tap-to-use monster actions (mini roadmap A–G) ✅ complete 6 Nov 2026
 

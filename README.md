@@ -284,6 +284,9 @@ python tests/run_tests.py -j1        # one at a time, in order (use this if a fa
 # One optional test (real_book_file_loads) checks a file of your own at local/my-books.json and is skipped without it.
 python tools/check_monsters.py       # data check after changing monsters.json (see BUGS.md)
 python tools/check_actions.py        # action parser coverage after parser or monster changes
+python tools/code_index.py check     # dead code: unused names, orphaned data-act buttons, unused CSS (Tests workflow)
+python tools/code_index.py where X   # where name X is defined (with its comment) and every use, tests included
+npx eslint                           # dead or wrong code inside functions (eslint.config.mjs; Tests workflow)
 ```
 
 Then bump `CACHE` in `sw.js` so installed apps pick up the change. Log bugs and fixes in `BUGS.md`; plans live in `ROADMAP.md`. `CLAUDE.md` has the conventions and context for picking the project up again.

@@ -26,11 +26,15 @@ jobs:
       - run: python tools/check_workflows.py # also checks the player workflows; this file itself is checked before push (.githooks/pre-push)
       - run: python tests/run_tests.py
       - run: python tools/check_monsters.py
+      - name: Dead code (unused names, orphaned buttons, unused CSS)
+        run: python tools/code_index.py check
+      - name: Lint (ESLint, dead or wrong code only)
+        run: npx --yes eslint@10.16.0
       - name: Formatting (Prettier)
         run: npx --yes prettier@3.10.1 --check .
       - name: "Collect the site (the app only: no tests, tools or notes)"
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        run: rsync -a --exclude '.*' --exclude tests --exclude tools --exclude local --exclude node_modules --exclude '*.md' --exclude _site ./ _site/
+        run: rsync -a --exclude '.*' --exclude tests --exclude tools --exclude local --exclude node_modules --exclude '*.md' --exclude eslint.config.mjs --exclude _site ./ _site/
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
