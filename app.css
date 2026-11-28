@@ -151,6 +151,11 @@ input {
   font-weight: 700;
   padding-inline: 20px;
 }
+.bar .play {
+  display: none;
+  width: 20px;
+  height: 20px;
+}
 .bar .danger.armed {
   background: var(--bad);
   color: #fff;
@@ -461,10 +466,30 @@ button.danger.armed {
     padding: 2px 4px;
   }
   .bar .spacer {
-    flex: 1 1 0;
+    display: none;
+  }
+  /* 28 Nov (Andrew): tidier phone bar. Round number only, play icon for Next / Start, no Undo step count,
+     buttons evenly spaced across the width */
+  .bar {
+    justify-content: space-between;
+  }
+  .round small,
+  .bar .uc,
+  .bar .primary .wd {
+    display: none;
+  }
+  .bar .primary {
+    flex: 0 1 56px;
+    padding-inline: 4px;
+  }
+  .bar .play {
+    display: block;
+    margin: auto;
   }
   .round {
     font-size: 1.5rem;
+    min-width: 1.2em;
+    text-align: center;
   }
   .tok {
     width: 96px;

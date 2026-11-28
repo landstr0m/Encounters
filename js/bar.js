@@ -7,11 +7,17 @@ function renderBar() {
   }
   var started = S.turnId != null;
   $("#bar").innerHTML =
-    '<div class="round"><small>Round</small>' +
+    '<div class="round" title="Round ' +
+    S.round +
+    '"><small>Round</small>' +
     S.round +
     "</div>" +
-    '<button class="primary" data-act="next">' +
+    // Phone: a centred play triangle (SVG, so it never turns into an emoji); wider screens keep the words
+    '<button class="primary" data-act="next" aria-label="' +
+    (started ? "Next turn" : "Start combat") +
+    '"><span class="wd">' +
     (started ? 'Next<span class="tx"> turn</span> ▸' : 'Start<span class="tx"> combat</span>') +
+    '</span><svg class="play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.5v11l9-5.5z" fill="currentColor"/></svg>' +
     "</button>" +
     (started
       ? '<button data-act="endc" title="End combat: keeps creatures, HP and statuses; resets round and turn" aria-label="End combat"><span class="ic">■</span><span class="tx"> End combat</span></button>'
