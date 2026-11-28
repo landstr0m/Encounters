@@ -13,6 +13,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · 💡 idea. Last reviewed
 **Open items (reviewed 27 Nov 2026, in order):**
 1. 📋 **Table test 2 (Wednesday 2 Dec)**, app as the only tracker. Also try today's changes at the table: added actions and spells, Name as, Save changes, Random effect, morale / tactic / quirk lines. ✅ Pre-checks under the security policy all confirmed by Andrew (14 Nov): linked Google Drive file Update, two-device remote session, Discord post. During it: a timed effect in a real fight, combat sizing on the iPad.
 2. ✅ **D&D Beyond items:** checked with a real sheet by Andrew (27 Nov), working.
+3. 📋 **After table test 2: phone toolbar on iPad?** The phone bar was tidied 28 Nov (round number only, play icon, no Undo count, even spacing). Decide with the iPad in hand whether the iPad bar follows it (bug or roadmap item). The laptop keeps its own design on purpose. Icons for 📡 🛡 🗑 wait until the design settles after the table test and v1.0.
 3. 📋 **v1.0 checklist:** not written yet; write it from the findings of table test 2.
 4. ✅ **Player link: temp HP** (27 Nov).
 5. 💡 **Dungeon Master's Vault import:** long term; the only player using it (Mortimer) has not sent a detailed sheet (27 Nov).
